@@ -1,0 +1,54 @@
+name: Проверка Пересчёта
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    name: Сборка и тесты плагина
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pereschet-figma
+          path: |
+            plugin/manifest.json
+            plugin/dist/code.js
+            plugin/dist/ui.html
+          if-no-files-found: error
+          retention-days: 7
+
+  backend:
+    name: FastAPI и PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile test config --quiet
+      - run: docker compose up --build --wait --wait-timeout 120 api
+      - run: |
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/ready
+      - run: docker compose run --build --rm tests
+      - if: failure()
+        run: docker compose logs api db
+      - if: always()
+        run: docker compose down --volumes
