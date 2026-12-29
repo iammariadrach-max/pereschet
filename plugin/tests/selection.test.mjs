@@ -25,13 +25,14 @@ function start(selection = []) {
 }
 
 function frame(id, name, count) {
-  return Object.freeze({
+  const parent = Object.freeze({
     id, name, type: "FRAME",
     findAllWithCriteria(query) {
       assert.deepEqual(structuredClone(query), { types: ["TEXT"] });
-      return Array.from({ length: count }, () => ({ type: "TEXT" }));
+      return Array.from({ length: count }, () => ({ type: "TEXT", parent, characters: "Подпись" }));
     },
   });
+  return parent;
 }
 
 test("manifest points to a self-contained UI with no external script tags", () => {
@@ -59,8 +60,8 @@ test("only selected frames and their text counts are sent, including zero", () =
   assert.deepEqual(messages[1], {
     type: "selection",
     frames: [
-      { id: "1:2", name: "Перевод", textCount: 3 },
-      { id: "1:4", name: "Чек", textCount: 0 },
+      { id: "1:2", name: "Перевод", textCount: 3, amounts: [] },
+      { id: "1:4", name: "Чек", textCount: 0, amounts: [] },
     ],
   });
   figma.currentPage.selection = [];
@@ -71,7 +72,7 @@ test("only selected frames and their text counts are sent, including zero", () =
 test("refresh reads the current selection and unrelated messages are ignored", () => {
   const { figma, messages } = start([frame("1:2", "Перевод", 2)]);
   assert.deepEqual(messages[0], {
-    type: "selection", frames: [{ id: "1:2", name: "Перевод", textCount: 2 }],
+    type: "selection", frames: [{ id: "1:2", name: "Перевод", textCount: 2, amounts: [] }],
   });
   figma.currentPage.selection = [{ type: "GROUP" }];
   for (const msg of [null, undefined, "refresh", {}, { type: "apply" }]) {
@@ -80,4 +81,14 @@ test("refresh reads the current selection and unrelated messages are ignored", (
   assert.equal(messages.length, 1);
   figma.ui.onmessage({ type: "refresh" });
   assert.deepEqual(messages[1], { type: "selection", frames: [] });
+});
+
+test("host echoes the UI session after refresh, including on later selection changes", () => {
+  const {figma, events, messages} = start();
+  figma.ui.onmessage({type: "refresh", session: "relay-test"});
+  assert.equal(messages.at(-1).session, "relay-test");
+  figma.currentPage.selection = [frame("1:3", "Без сумм", 1)];
+  events.selectionchange();
+  assert.equal(messages.at(-1).session, "relay-test");
+  assert.deepEqual(messages.at(-1).frames[0].amounts, []);
 });
