@@ -1,0 +1,46 @@
+x-backend: &backend
+  build: ./backend
+  environment:
+    PGHOST: db
+    PGDATABASE: pereschet
+    PGUSER: pereschet
+    PGPASSWORD: ${POSTGRES_PASSWORD:-local-demo-only}
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: pereschet
+      POSTGRES_USER: pereschet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-demo-only}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pereschet", "-d", "pereschet"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+
+  tests:
+    <<: *backend
+    profiles: ["test"]
+    build:
+      context: ./backend
+      target: tests
+    command: ["python", "-m", "pytest", "-q"]
+
+volumes:
+  pgdata:
