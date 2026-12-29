@@ -53,7 +53,7 @@ python3 -m unittest discover -s tests -p test_database.py
 - [x] Сборка из зафиксированных версий и автономный HTML интерфейса.
 - [x] Автоматические проверки выделения и обработки ответа базы с имитациями.
 - [ ] Импорт и проверка на реальных кадрах Figma Desktop.
-- [ ] Запуск Compose, проверка HTTP и PostgreSQL, полный прогон pytest.
+- [x] Запуск Compose, проверка HTTP и PostgreSQL, полный прогон pytest в [GitHub Actions](https://github.com/iammariadrach-max/pereschet/actions/runs/52502329093).
 - [ ] Статическая проверка TypeScript с типами Figma и React.
 
 Решения и результаты проверок записаны в [AI_WORKLOG.md](AI_WORKLOG.md).
