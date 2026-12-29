@@ -24,10 +24,12 @@ function suggest(label: string, frame: string): Role {
 }
 
 export function fieldsFor(frames:Frame[]): Field[] {
-  return frames.flatMap(frame => frame.amounts.map(a => ({
+  const fields: Field[] = [];
+  for (const frame of frames) for (const a of frame.amounts) fields.push({
     ...a, key: JSON.stringify([frame.id, a.layerId, a.start, a.end]),
     frame: frame.name, frameId: frame.id, role: suggest(a.label, frame.name),
-  })));
+  });
+  return fields;
 }
 
 // An explicit source is needed only if copies disagree. Equal values are

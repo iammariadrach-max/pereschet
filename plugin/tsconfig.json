@@ -13,5 +13,5 @@
     "verbatimModuleSyntax": true
   },
   "include": ["src"],
-  "exclude": ["src/code.ts"]
+  "exclude": ["src/code.ts", "src/copy.ts"]
 }

@@ -44,7 +44,20 @@ button.alert:hover { background:#ffebc5 }
 .conflict .layer strong { color:#9c5103 }
 .flow { flex:none; padding:10px 16px; border-top:1px solid #e7e8eb }
 .flow button { padding:10px 14px; font-size:13px }
-.flow .primary { background:#df1433; color:white }
-.flow .primary:hover { background:#bf0e2a }
+.flow .primary,.copy-actions .primary { background:#df1433; color:white }
+.flow .primary:hover:not(:disabled),.copy-actions .primary:hover { background:#bf0e2a }
 .sync { font-size:12px; display:flex; align-items:center; gap:6px; color:#646c79 }
 .sync button { padding:2px 6px; font-size:16px; background:none }
+.copy-screen { width:100%; padding:24px 20px; overflow-wrap:anywhere }
+.copy-screen.centered { margin:auto; text-align:center }
+.copy-screen p { margin:6px 0 0; font-size:13px }
+.copy-screen .totals { padding:12px 14px; margin:18px 0 12px }
+.copy-screen .alert { margin-bottom:10px; font-size:12px }
+.copy-actions { display:grid; gap:8px; margin-top:20px }
+.copy-actions button { justify-content:center; padding:11px 12px; font-size:13px }
+.copy-actions .quiet { background:none; color:#555d6c }
+.copy-actions .quiet:hover { color:#bf0e2a }
+.copy-screen .done { margin:0 auto 12px; border-radius:50%; background:#e4f7ed; color:#14794a; stroke-width:3 }
+.spinner { display:block; margin:0 auto 18px; width:32px; height:32px; border-radius:50%; border:3px solid #e7e9ef; border-top-color:#df1433; animation:turn 1s linear infinite }
+@keyframes turn { to { transform:rotate(360deg) } }
+@media (prefers-reduced-motion:reduce) { .spinner { animation:none } }

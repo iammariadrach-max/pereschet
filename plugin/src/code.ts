@@ -1,3 +1,6 @@
+import { createCopies } from './copy';
+import { prepare, type ApplyPlan } from './plan';
+import type { Frame } from './messages';
 import { findAmounts } from './money';
 
 const panelWidth = 390;
@@ -26,6 +29,13 @@ let original: SceneNode[] = [];
 let frames: FrameNode[] = [];
 let highlighted: TextNode | undefined;
 let session: string | undefined;
+let revision = 0;
+let lastRequest = 0;
+let snapshot: Frame[] = [];
+let previousCopies: FrameNode[] = [];
+let applying = false;
+let closed = false;
+let originalText = '';
 const targets = new Map<string, { node: TextNode; frame: FrameNode; text: string }>();
 
 function visible(node: SceneNode, root?: FrameNode): boolean {
@@ -87,7 +97,7 @@ function caption(node: TextNode, start: number, labels: TextNode[]) {
   return closest || 'Сумма';
 }
 
-function scanFrame(frame: FrameNode) {
+function scanFrame(frame: FrameNode, register = true) {
   const texts = frame.findAllWithCriteria({ types: ['TEXT'] })
     .filter(node => visible(node, frame)).sort(order);
   const labels = texts.filter(t => t.characters.length < 60 && fieldLabel(t.characters));
@@ -95,7 +105,7 @@ function scanFrame(frame: FrameNode) {
   for (const node of texts) {
     const text = node.characters;
     for (const value of findAmounts(text)) {
-      targets.set(node.id, { node, frame, text });
+      if (register) targets.set(node.id, { node, frame, text });
       amounts.push({ ...value, layerId: node.id, label: caption(node, value.start, labels) });
     }
   }
@@ -121,7 +131,19 @@ function unchanged() {
     selected.every((n, i) => original[i].id === n.id);
 }
 
+// Keep exact visible text in plugin memory only, including captions and
+// non-money text that could change without changing parsed amount ranges.
+function fingerprint(roots: FrameNode[]) {
+  return JSON.stringify(roots.map(frame => frame.findAllWithCriteria({types:['TEXT']})
+    .filter(node => visible(node, frame))
+    .map(node => [node.id, node.parent?.id, node.characters])));
+}
+
 function scan() {
+  revision++;
+  previousCopies = [];
+  snapshot = [];
+  originalText = '';
   targets.clear();
   frames = [];
   highlighted = undefined;
@@ -129,9 +151,12 @@ function scan() {
   original = [...page.selection];
   try {
     frames = selectedFrames(original);
-    figma.ui.postMessage({ type: 'selection', ...(session ? { session } : {}), frames: frames.map(scanFrame) });
+    snapshot = frames.map(frame => scanFrame(frame));
+    originalText = fingerprint(frames);
+    figma.ui.postMessage({ type: 'selection', ...(session ? { session, revision } : {}), frames: snapshot });
   } catch {
     targets.clear();
+    snapshot = [];
     frames = [];
     figma.ui.postMessage({ type: 'selection', ...(session ? { session } : {}), frames: [], error: 'Состав слоёв изменился. Выберите экраны заново.' });
   }
@@ -141,13 +166,69 @@ function onSelection() {
   if (!isPreview() && !unchanged()) scan();
 }
 
+type ApplyMessage = {
+  type: 'apply'; session: string; revision: number; requestId: number;
+  confirmed: true; plan: ApplyPlan;
+};
+
+async function apply(msg: ApplyMessage) {
+  if (!session || msg.session !== session || msg.confirmed !== true
+    || !Number.isSafeInteger(msg.requestId) || msg.requestId <= lastRequest) return;
+  lastRequest = msg.requestId;
+  const reply = (result: object) => {
+    if (!closed) figma.ui.postMessage({type:'copyResult', session:msg.session,
+      revision:msg.revision, requestId:msg.requestId, ...result});
+  };
+  if (applying) {
+    reply({status:'error', message:'Завершается предыдущая проверка. Повторите попытку.'});
+    return;
+  }
+  applying = true;
+  const assertFresh = () => {
+    const stale = new Error('Выделение или текст изменились. Обновите выделение и проверьте поля.');
+    if (closed || session !== msg.session || revision !== msg.revision || !unchanged()
+      || !frames.length || frames.some(frame => frame.removed || !visible(frame))) throw stale;
+    const current = selectedFrames(original);
+    if (JSON.stringify(current.map(frame => scanFrame(frame, false))) !== JSON.stringify(snapshot)
+      || originalText !== fingerprint(current)) throw stale;
+  };
+  try {
+    restore();
+    assertFresh();
+    const edits = prepare(snapshot, msg.plan);
+    const copies = await createCopies(frames.slice(), edits, assertFresh);
+    previousCopies = copies;
+    // Once verified, a failed viewport action must not prompt another write.
+    try { figma.commitUndo(); } catch { /* Figma also commits on plugin close. */ }
+    reply({status:'success', frames:copies.length, changes:edits.length});
+    try { showOnCanvas(copies); } catch { /* The copies are already complete. */ }
+  } catch (error) {
+    reply({status:'error', message: error instanceof Error ? error.message :
+      'Не удалось создать копию. Обновите выделение.'});
+  } finally {
+    applying = false;
+  }
+}
+
 figma.on('selectionchange', onSelection);
 figma.on('currentpagechange', scan);
-figma.on('close', restore);
+figma.on('close', () => { closed = true; restore(); });
 figma.ui.onmessage = (msg: unknown) => {
   if (!msg || typeof msg !== 'object' || !('type' in msg)) return;
+  if (msg.type === 'apply') return apply(msg as ApplyMessage);
+  if (msg.type === 'showCopies') {
+    if ('session' in msg && msg.session === session && previousCopies.length) {
+      const available = previousCopies.filter(node => !node.removed);
+      if (available.length) showOnCanvas(available);
+      else figma.notify('Копии больше нет на странице.');
+    }
+    return;
+  }
   if (msg.type === 'refresh') {
-    if ('session' in msg && typeof msg.session === 'string') session = msg.session;
+    if ('session' in msg && typeof msg.session === 'string' && session !== msg.session) {
+      session = msg.session;
+      lastRequest = 0;
+    }
     restore();
     scan();
     return;

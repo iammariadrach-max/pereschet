@@ -4,9 +4,11 @@ import { createRoot } from 'react-dom/client';
 import './ui.css';
 
 import { readScan, type Scan } from './messages';
+import type { ApplyPlan, CopyState } from './plan';
 import { Transfer } from './Transfer';
 const session = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
-type Action = { type: 'refresh' | 'clearHighlight' | 'overview' }
+type Action = { type: 'refresh' | 'clearHighlight' | 'overview' | 'showCopies' }
+  | { type: 'apply'; confirmed:true; requestId:number; revision:number; plan:ApplyPlan }
   | { type: 'highlight' | 'locate'; layerId: string };
 
 function send(pluginMessage: Action) {
@@ -31,6 +33,9 @@ function EmptySelection() {
 }
 
 function App() {
+  const [copy,setCopy] = React.useState<CopyState>({status:'idle'});
+  const request = React.useRef<{id:number; revision:number} | null>(null);
+  const nextId = React.useRef(0);
   const [scan, setScan] = React.useState<Scan | null>(null);
   React.useEffect(() => {
     if (scan !== null) return;
@@ -39,7 +44,15 @@ function App() {
     }), 8000);
     return () => window.clearTimeout(timer);
   }, [scan]);
+  function apply(plan:ApplyPlan) {
+    if (request.current || scan?.revision === undefined) return;
+    const id = ++nextId.current;
+    request.current = {id, revision:scan.revision};
+    setCopy({status:'pending'});
+    send({type:'apply', confirmed:true, requestId:id, revision:scan.revision, plan});
+  }
   function refresh() {
+    if (request.current) return;
     setScan(null);
     send({ type: 'clearHighlight' });
     send({ type: 'refresh' });
@@ -47,7 +60,24 @@ function App() {
   React.useEffect(() => {
     function receive(event: MessageEvent) {
       const next = readScan(event, session);
-      if (next) setScan(next);
+      if (next) {
+        request.current = null;
+        setCopy({status:'idle'});
+        setScan(next);
+        return;
+      }
+      const msg = event.data?.pluginMessage;
+      const active = request.current;
+      if (!active || msg?.type !== 'copyResult' || msg.session !== session
+        || msg.requestId !== active.id || msg.revision !== active.revision) return;
+      if (msg.status === 'success' && Number.isSafeInteger(msg.frames) && msg.frames > 0
+        && Number.isSafeInteger(msg.changes) && msg.changes > 0) {
+        setCopy({status:'success', frames:msg.frames, changes:msg.changes});
+      } else {
+        setCopy({status:'error',message:typeof msg.message === 'string' ? msg.message :
+          'Проверьте результат на холсте и обновите выделение.'});
+      }
+      request.current = null;
     }
     window.addEventListener('message', receive);
     send({ type: 'refresh' });
@@ -61,8 +91,8 @@ function App() {
           <path d="M7 12h17l-5-5M25 20H8l5 5" />
         </svg>
         <h1>Пересчёт</h1>
-        <span>Только чтение</span>
-        <button onClick={refresh} aria-label="Обновить выделение" title="Обновить выделение">
+        <span>Оригиналы защищены</span>
+        <button disabled={copy.status==='pending'} onClick={refresh} aria-label="Обновить выделение" title="Обновить выделение">
           <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M17 3v5h-5M17 8a7 7 0 1 0-.5 5" />
           </svg>
@@ -82,7 +112,9 @@ function App() {
               <p>Проверьте, что число и валюта в одном текстовом слое, например «10 000 ₽».</p>
               <button onClick={()=>send({type:'overview'})}>Все экраны</button>
             </section> :
-          <Transfer key={JSON.stringify(scan.frames)} frames={scan.frames} send={send} />}
+          <Transfer key={scan.revision} frames={scan.frames} send={send} copy={copy}
+            apply={apply} showCopies={()=>send({type:'showCopies'})}
+            resetCopy={()=>setCopy({status:'idle'})} />}
       </main>
 
     </>

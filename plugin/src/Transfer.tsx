@@ -3,22 +3,23 @@ import * as React from 'react';
 import { calculate, formatMoney, parseInput, sameResult, type RequestData, type Result } from './calc';
 import { fieldsFor, proposed, compare, requestFor, resolve, roles, type Field, type Role } from './roles';
 import type { Frame } from './messages';
+import { prepare, type ApplyPlan, type CopyState } from './plan';
 import './transfer.css';
 
 type Kind = RequestData['fee']['kind'];
-type Send = (action:{type:'overview'|'clearHighlight'}|{type:'highlight'|'locate';layerId:string})=>void;
+type Send = (action:{type:'overview'|'clearHighlight'|'refresh'}|{type:'highlight'|'locate';layerId:string})=>void;
 const options: ReadonlyArray<[Kind,string]> = [['none','Без комиссии'],['percent','Процент'],['fixed','Фикс. сумма']];
 const MAX = 9000000000000;
 const moneyInput = (k:number) => formatMoney(k).replace(/\s*₽$/, '');
 
 function useServerCheck(data:RequestData|null, expected:Result|null, retry:number) {
-  const [check,setCheck] = React.useState<{key:string; state:string}>({key:'',state:''});
+  const [check,setCheck] = React.useState({key:'',state:'',retry:0});
   const key = JSON.stringify(data);
   React.useEffect(() => {
     if (!data || !expected) return;
     let active = true;
     const controller = new AbortController();
-    const update = (state:string) => { if (active) setCheck({ key, state }); };
+    const update = (state:string) => { if (active) setCheck({ key, state, retry }); };
     update('pending');
     const start = window.setTimeout(async () => {
       const timeout = window.setTimeout(() => controller.abort(), 4500);
@@ -35,7 +36,7 @@ function useServerCheck(data:RequestData|null, expected:Result|null, retry:numbe
     }, 350);
     return () => { active=false; window.clearTimeout(start); controller.abort(); };
   },[key,retry]);
-  return !data ? 'idle' : check.key === key ? check.state : 'pending';
+  return !data ? 'idle' : check.key === key && check.retry === retry ? check.state : 'pending';
 }
 
 function Source({data,label,choose}:{data:ReturnType<typeof resolve>;label:string;choose:(v:string)=>void}) {
@@ -78,7 +79,40 @@ function Row({f,send,preview,result,expected,change}:{
   </li>;
 }
 
-export function Transfer({frames,send}:{frames:Frame[];send:Send}) {
+type TransferProps = {
+  frames: Frame[];
+  send: Send;
+  apply: (plan: ApplyPlan) => void;
+  copy: CopyState;
+  showCopies: () => void;
+  resetCopy: () => void;
+};
+
+const screens = (n:number) => count(n,'экран','экрана','экранов');
+const changes = (n:number) => count(n,'изменение','изменения','изменений');
+
+function review(frames:Frame[], plan:ApplyPlan) {
+  try {
+    return { total: prepare(frames,plan).length, reason: '' };
+  } catch (error) {
+    return { total: 0, reason: error instanceof Error ? error.message : 'Проверьте поля и повторите расчёт.' };
+  }
+}
+
+function Totals({result,full,hasErrorFrame}:{result:Result;full:boolean;hasErrorFrame:boolean}) {
+  return <section className="totals" aria-live="polite">
+    {full && <div>Получателю<strong>{formatMoney(result.amount)}</strong></div>}
+    <div>Комиссия<strong>{formatMoney(result.fee)}</strong></div>
+    <div className="debit">К списанию<strong>{formatMoney(result.debit)}</strong></div>
+    {result.status==='insufficient' ? <>
+      <div className="danger" role="alert">Не хватает {formatMoney(result.shortfall!)}</div>
+      <p>Уменьшите сумму или комиссию.{!hasErrorFrame && ' Для сценария ошибки добавьте экран «Недостаточно средств».'}</p>
+    </> : result.remaining===null ? <p>Баланс неизвестен. Средства не проверены.</p>
+      : <div>Остаток<strong>{formatMoney(result.remaining)}</strong></div>}
+  </section>;
+}
+
+export function Transfer({frames,send,apply,copy,showCopies,resetCopy}:TransferProps) {
   const [fields,setFields]=React.useState(()=>fieldsFor(frames));
   const [sourceId,setSourceId]=React.useState('');
   const [balanceId,setBalanceId]=React.useState('');
@@ -87,6 +121,8 @@ export function Transfer({frames,send}:{frames:Frame[];send:Send}) {
   const [rate,setRate]=React.useState('1');
   const [fixed,setFixed]=React.useState('');
   const [view,setView]=React.useState<'edit'|'roles'|'preview'>('edit');
+  const [confirming,setConfirming]=React.useState(false);
+  const submitted=React.useRef(false);
   const [retry,setRetry]=React.useState(0);
   const scroll = React.useRef<HTMLDivElement>(null);
   const transfer=resolve(fields,'amount',sourceId);
@@ -113,8 +149,16 @@ export function Transfer({frames,send}:{frames:Frame[];send:Send}) {
   const blocked=state==='invalid'||state==='mismatch';
   const display=blocked ? null : result;
   const preview=view==='preview';
+  const hasErrorFrame=fields.some(f=>f.role==='shortfall') ||
+    frames.some(f=>/недостаточно средств|не хватает|нехватка/i.test(f.name));
+  const plan:ApplyPlan|null = preview && request && display ? {
+    request, fields:fields.map(({key,role})=>({key,role})), sourceId, balanceId,
+  } : null;
+  const details=plan && review(frames,plan);
+  const ready=!!details?.total && (state==='verified' || state==='offline');
   const go=(next:typeof view)=>{
     send({type:'clearHighlight'});
+    setConfirming(false);
     setView(next);
     if (scroll.current) scroll.current.scrollTop=0;
   };
@@ -123,9 +167,67 @@ export function Transfer({frames,send}:{frames:Frame[];send:Send}) {
     if (role==='balance'||field.role==='balance') setBalanceId('');
     if (role==='amount'||field.role==='amount') setSourceId('');
   };
+  const back=()=>{
+    submitted.current=false;
+    resetCopy();
+    go('edit');
+  };
+  if (copy.status==='pending') return <section className="copy-screen centered" role="status">
+    <span className="spinner" aria-hidden="true"/>
+    <h2>Создаём копию</h2>
+    <p>Проверяем слои, шрифты и новые суммы.</p>
+  </section>;
+  if (copy.status==='error') return <section className="copy-screen centered">
+    <div role="alert">
+      <h2>Не удалось создать копию</h2>
+      <p>{copy.message}</p>
+    </div>
+    <div className="copy-actions">
+      <button className="primary" onClick={()=>send({type:'refresh'})}>Обновить выделение</button>
+      <button onClick={back}>К расчёту</button>
+    </div>
+  </section>;
+  if (copy.status==='success') return <section className="copy-screen centered">
+    <svg className="done" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M14 24l7 7 13-14"/>
+    </svg>
+    <div role="status">
+      <h2>Копия готова</h2>
+      <p>{screens(copy.frames)} · {changes(copy.changes)}</p>
+      <p>Суммы проверены. Оригиналы сохранены.</p>
+    </div>
+    <div className="copy-actions">
+      <button className="primary" onClick={showCopies}>Показать копии</button>
+      <button onClick={()=>send({type:'overview'})}>Показать оригиналы</button>
+      <button className="quiet" onClick={back}>К расчёту</button>
+    </div>
+  </section>;
+  if (confirming && plan && details && display && ready) {
+    const submit=()=>{
+      if (submitted.current) return;
+      submitted.current=true;
+      apply(plan);
+    };
+    const cancel=()=>setConfirming(false);
+    return <section className="copy-screen" aria-labelledby="confirm-title"
+        onKeyDown={e=>{ if (e.key==='Escape') cancel(); }}>
+      <h2 id="confirm-title">Создать копию экранов?</h2>
+      <p>{screens(frames.length)} · {changes(details.total)} · {kind==='percent' ? 'Комиссия '+rate+'%' :
+        kind==='fixed' ? 'Фиксированная комиссия' : 'Без комиссии'}</p>
+      <Totals result={display} full hasErrorFrame={hasErrorFrame}/>
+      {state==='offline' && <p className="alert">Сервер недоступен. Суммы рассчитаны локально без сверки с сервером.</p>}
+      {account.conflict && <p className="alert">Для расчёта выбран баланс {formatMoney(balance!)}. В копиях все начальные балансы останутся как в исходнике.</p>}
+      {conflicts.size>0 && <p className="alert">Проверьте расхождения во вкладке «До и после». Плагин меняет только суммы в рублях. Проценты в подписях сохранятся.</p>}
+      <p>Плагин обновит суммы в копии и проверит результат. Исходные экраны останутся без изменений.</p>
+      <div className="copy-actions">
+        <button className="primary" onClick={submit}>Создать копию</button>
+        <button autoFocus onClick={cancel}>Отмена</button>
+      </div>
+    </section>;
+  }
   return <div className="transfer">
     <div className="topline">
-      <span>{count(frames.length,'экран','экрана','экранов')} · {count(fields.length,'поле','поля','полей')}</span>
+      <span>{screens(frames.length)} · {preview && details?.total ? changes(details.total) : count(fields.length,'поле','поля','полей')}</span>
       <button onClick={()=>send({type:'overview'})}>Все экраны</button>
     </div>
     <div className="tabs" aria-label="Разделы пересчёта">
@@ -156,14 +258,8 @@ export function Transfer({frames,send}:{frames:Frame[];send:Send}) {
         </label>}
         {feeError && <p className="bad">{feeError}</p>}
       </>}
-      {display && (view==='edit'||preview) && <section className="totals" aria-live="polite">
-        {preview && <div>Получателю<strong>{formatMoney(display.amount)}</strong></div>}
-        <div>Комиссия<strong>{formatMoney(display.fee)}</strong></div>
-        <div className="debit">К списанию<strong>{formatMoney(display.debit)}</strong></div>
-        {display.status==='insufficient' ? <div className="danger" role="alert">Не хватает {formatMoney(display.shortfall!)}</div>
-          : display.remaining===null ? <p>Баланс неизвестен. Средства не проверены.</p>
-          : <div>Остаток<strong>{formatMoney(display.remaining)}</strong></div>}
-      </section>}
+      {display && (view==='edit'||preview) && <Totals result={display} full={preview} hasErrorFrame={hasErrorFrame}/>}
+      {details?.reason && display?.status!=='insufficient' && <p className="alert" role="status">{details.reason}</p>}
       {conflicts.size>0 && <button className="alert" onClick={()=>go('roles')}>
         Расхождения в исходнике по этому правилу · {conflicts.size}</button>}
       {blocked && <p className="bad" role="alert">Сервер не подтвердил расчёт. Проверьте данные и повторите запрос.</p>}
@@ -179,12 +275,14 @@ export function Transfer({frames,send}:{frames:Frame[];send:Send}) {
     </div>
     <div className="flow">
       <div className="sync" role="status">{state==='verified'?'Сверено с сервером':state==='pending'?'Сверяем…':
-        state==='offline'?'Локальный расчёт':blocked?'Ошибка сверки':'Только чтение'}
+        state==='offline'?'Локальный расчёт':blocked?'Ошибка сверки':'Проверьте данные'}
         {(state==='offline'||blocked)&&<button aria-label="Повторить сверку" onClick={()=>setRetry(x=>x+1)}>↻</button>}
       </div>
-      {preview?<button onClick={()=>go('edit')}>К расчёту</button>:
-        <button className="primary" onClick={()=>go(view==='roles'?'edit':'roles')}>
-          {view==='roles'?'К расчёту':'Проверить поля'}</button>}
+      {preview ? <button className="primary" disabled={!ready}
+        onClick={()=>{send({type:'clearHighlight'});setConfirming(true);}}>К подтверждению</button>
+        : view==='roles' ? <button className="primary" onClick={()=>go('edit')}>К расчёту</button>
+        : unknown || missing ? <button className="primary" onClick={()=>go('roles')}>Проверить поля</button>
+        : <button className="primary" disabled={!display} onClick={()=>go('preview')}>Сравнить суммы</button>}
     </div>
   </div>;
 }
