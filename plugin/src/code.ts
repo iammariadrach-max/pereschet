@@ -7,7 +7,7 @@ const position = bounds && {
   x: bounds.x + bounds.width - (panelWidth + 12) / viewport.zoom,
   y: bounds.y + 16 / viewport.zoom,
 };
-figma.showUI(__html__, { width: panelWidth, height: 540, position });
+figma.showUI(__html__, { width: panelWidth, height: 590, position });
 
 // Leave the right-hand panel outside the viewing area of the target layers.
 function showOnCanvas(nodes: SceneNode[]) {

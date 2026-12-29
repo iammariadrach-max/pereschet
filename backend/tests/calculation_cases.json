@@ -1,0 +1,101 @@
+{
+  "valid": [
+    {
+      "name": "25 000 ₽ with 1% on top",
+      "input": {"amount": 2500000, "balance": 5000000, "fee": {"kind": "percent", "value": 100}},
+      "expected": {"amount": 2500000, "fee": 25000, "debit": 2525000, "remaining": 2475000, "shortfall": 0, "status": "ok"}
+    },
+    {
+      "name": "100 ₽ plus a flat 5 ₽ fee exhausts the balance",
+      "input": {"amount": 10000, "balance": 10500, "fee": {"kind": "fixed", "value": 500}},
+      "expected": {"amount": 10000, "fee": 500, "debit": 10500, "remaining": 0, "shortfall": 0, "status": "ok"}
+    },
+    {
+      "name": "full balance with no fee",
+      "input": {"amount": 5000000, "balance": 5000000, "fee": {"kind": "none", "value": 0}},
+      "expected": {"amount": 5000000, "fee": 0, "debit": 5000000, "remaining": 0, "shortfall": 0, "status": "ok"}
+    },
+    {
+      "name": "full balance with 1% leaves 500 ₽ short",
+      "input": {"amount": 5000000, "balance": 5000000, "fee": {"kind": "percent", "value": 100}},
+      "expected": {"amount": 5000000, "fee": 50000, "debit": 5050000, "remaining": -50000, "shortfall": 50000, "status": "insufficient"}
+    },
+    {
+      "name": "unknown balance is not treated as zero",
+      "input": {"amount": 1250000, "balance": null, "fee": {"kind": "fixed", "value": 5000}},
+      "expected": {"amount": 1250000, "fee": 5000, "debit": 1255000, "remaining": null, "shortfall": null, "status": "unknown"}
+    },
+    {
+      "name": "zero balance with a single kopeck",
+      "input": {"amount": 1, "balance": 0, "fee": {"kind": "percent", "value": 0}},
+      "expected": {"amount": 1, "fee": 0, "debit": 1, "remaining": -1, "shortfall": 1, "status": "insufficient"}
+    },
+    {
+      "name": "1.50 ₽ at 1% rounds 1.5 kopecks up",
+      "input": {"amount": 150, "balance": 151, "fee": {"kind": "percent", "value": 100}},
+      "expected": {"amount": 150, "fee": 2, "debit": 152, "remaining": -1, "shortfall": 1, "status": "insufficient"}
+    },
+    {
+      "name": "exactly 0.5 kopecks rounds up even when zero is even",
+      "input": {"amount": 5000, "balance": 10000, "fee": {"kind": "percent", "value": 1}},
+      "expected": {"amount": 5000, "fee": 1, "debit": 5001, "remaining": 4999, "shortfall": 0, "status": "ok"}
+    },
+    {
+      "name": "0.4999 kopecks must not be rounded twice",
+      "input": {"amount": 4999, "balance": 4999, "fee": {"kind": "percent", "value": 1}},
+      "expected": {"amount": 4999, "fee": 0, "debit": 4999, "remaining": 0, "shortfall": 0, "status": "ok"}
+    },
+    {
+      "name": "zero fixed fee is valid",
+      "input": {"amount": 1, "balance": null, "fee": {"kind": "fixed", "value": 0}},
+      "expected": {"amount": 1, "fee": 0, "debit": 1, "remaining": null, "shortfall": null, "status": "unknown"}
+    },
+    {
+      "name": "maximum flat fee and amount",
+      "input": {"amount": 9000000000000, "balance": 0, "fee": {"kind": "fixed", "value": 9000000000000}},
+      "expected": {"amount": 9000000000000, "fee": 9000000000000, "debit": 18000000000000, "remaining": -18000000000000, "shortfall": 18000000000000, "status": "insufficient"}
+    },
+    {
+      "name": "maximum rate equals 100%",
+      "input": {"amount": 9000000000000, "balance": 9000000000000, "fee": {"kind": "percent", "value": 10000}},
+      "expected": {"amount": 9000000000000, "fee": 9000000000000, "debit": 18000000000000, "remaining": -9000000000000, "shortfall": 9000000000000, "status": "insufficient"}
+    },
+    {
+      "name": "large fee ending in 0.4984 kopecks stays below half",
+      "input": {"amount": 8999999995016, "balance": 9000000000000, "fee": {"kind": "percent", "value": 9999}},
+      "expected": {"amount": 8999999995016, "fee": 8999099995016, "debit": 17999099990032, "remaining": -8999099990032, "shortfall": 8999099990032, "status": "insufficient"}
+    }
+  ],
+  "invalid": {
+    "missing body": null,
+    "array instead of object": [],
+    "missing fee": {"amount": 1, "balance": null},
+    "missing balance": {"amount": 1, "fee": {"kind": "none", "value": 0}},
+    "missing amount": {"balance": 0, "fee": {"kind": "none", "value": 0}},
+    "unexpected property": {"amount": 1, "balance": null, "fee": {"kind": "none", "value": 0}, "extra": 0},
+    "zero amount": {"amount": 0, "balance": null, "fee": {"kind": "none", "value": 0}},
+    "negative amount": {"amount": -1, "balance": null, "fee": {"kind": "none", "value": 0}},
+    "amount too high": {"amount": 9000000000001, "balance": null, "fee": {"kind": "none", "value": 0}},
+    "boolean amount": {"amount": true, "balance": null, "fee": {"kind": "none", "value": 0}},
+    "fractional amount": {"amount": 1.5, "balance": null, "fee": {"kind": "none", "value": 0}},
+    "string amount": {"amount": "1", "balance": null, "fee": {"kind": "none", "value": 0}},
+    "negative balance": {"amount": 1, "balance": -1, "fee": {"kind": "none", "value": 0}},
+    "balance too high": {"amount": 1, "balance": 9000000000001, "fee": {"kind": "none", "value": 0}},
+    "boolean balance": {"amount": 1, "balance": false, "fee": {"kind": "none", "value": 0}},
+    "fractional balance": {"amount": 1, "balance": 0.1, "fee": {"kind": "none", "value": 0}},
+    "string balance": {"amount": 1, "balance": "0", "fee": {"kind": "none", "value": 0}},
+    "null fee": {"amount": 1, "balance": 0, "fee": null},
+    "missing fee value": {"amount": 1, "balance": 0, "fee": {"kind": "none"}},
+    "unexpected fee property": {"amount": 1, "balance": 0, "fee": {"kind": "none", "value": 0, "extra": 1}},
+    "unknown fee": {"amount": 1, "balance": 0, "fee": {"kind": "flat", "value": 5}},
+    "array fee kind": {"amount": 1, "balance": 0, "fee": {"kind": ["fixed"], "value": 5}},
+    "nonzero no-fee value": {"amount": 1, "balance": 0, "fee": {"kind": "none", "value": 1}},
+    "percent over 100": {"amount": 1, "balance": 0, "fee": {"kind": "percent", "value": 10001}},
+    "negative percent": {"amount": 1, "balance": 0, "fee": {"kind": "percent", "value": -1}},
+    "fixed fee too high": {"amount": 1, "balance": 0, "fee": {"kind": "fixed", "value": 9000000000001}},
+    "negative fixed fee": {"amount": 1, "balance": 0, "fee": {"kind": "fixed", "value": -1}},
+    "fractional rate": {"amount": 1, "balance": 0, "fee": {"kind": "percent", "value": 0.1}},
+    "string fee": {"amount": 1, "balance": 0, "fee": {"kind": "percent", "value": "100"}},
+    "boolean fee": {"amount": 1, "balance": 0, "fee": {"kind": "none", "value": false}}
+  }
+}

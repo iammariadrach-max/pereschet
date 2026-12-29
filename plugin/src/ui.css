@@ -6,13 +6,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 #root { height: 100vh; display: flex; flex-direction: column }
-header, footer, button, footer span, h3, .summary div { display: flex; align-items: center }
-header, footer { flex: none; padding: 0 18px; gap: 10px }
-header { height: 60px; border-bottom: 1px solid #ebecef }
+header, button, h3 { display: flex; align-items: center }
+header { flex: none; padding: 0 18px; gap: 10px }
+header { height: 52px; border-bottom: 1px solid #ebecef }
 h1 { font-size: 18px; letter-spacing: -.5px }
 h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.5px }
-p, small, header span, footer { font-size: 12px; color: #626a77 }
-header span, footer button, small { margin-left: auto }
+p, small, header span { font-size: 12px; color: #626a77 }
+header span, small { margin-left: auto }
 svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
 .logo { background: #e51434; color: white; border-radius: 9px; stroke-width: 2.2 }
 button {
@@ -27,33 +27,14 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: 
 .empty p { margin-top: 7px; font-size: 13px }
 .empty svg { display: block; margin: 0 auto 15px }
 .empty button { margin: 14px auto 0 }
-.summary { padding: 15px 18px 16px; flex: none }
-.summary div { justify-content: space-between; gap: 8px }
-.summary button { padding: 6px 9px; flex: none }
-.summary p { margin-top: 3px }
-.summary .tip { margin-top: 12px; color: #353942; font-size: 13px }
-.results { padding: 0 10px 12px; overflow-y: auto; flex: 1 0 60px }
 .frame + .frame { margin-top: 7px }
 h3 {
   position: sticky; top: 0; z-index: 1;
   background: #f3f4f6; border-radius: 7px;
   padding: 8px 10px; font-size: 12px; gap: 8px; font-weight: 600;
 }
-h3 svg, .amount svg { color: #737b89 }
+h3 svg { color: #737b89 }
 bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 small { flex: none; font-weight: 450 }
 ul { padding: 0; list-style: none }
 li + li { border-top: 1px solid #f1f2f4 }
-.amount {
-  width: 100%; padding: 10px; gap: 9px; background: white; text-align: left;
-  font-size: 13px; font-weight: 400; scroll-margin-top: 36px;
-}
-.amount strong { flex: none; max-width: 68%; text-align: right; overflow-wrap: anywhere; margin-left: auto; font-weight: 600 }
-.amount bdi { color: #515967 }
-.amount:hover, .amount:focus-visible { background: #fff1f4 }
-.amount:hover svg, .amount:focus-visible svg { color: #d91130 }
-.amount:active { background: #ffe2e7 }
-footer { height: 49px; border-top: 1px solid #ebecef }
-footer span::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #828999; margin-right: 8px }
-.online::before { background: #12885b }
-footer button { background: transparent; padding: 6px; margin-right: -6px }

@@ -1,0 +1,50 @@
+.transfer { display:flex; flex-direction:column; height:100%; min-height:0; color:#20232a }
+.transfer button { justify-content:center }
+.topline,.flow,.inline,.totals div,.mapping li,.mapping>div { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.topline { padding:9px 18px; font-size:12px; color:#555d6c }
+.topline button { padding:4px 8px; background:#fff; color:#404857; border:1px solid #e3e5e9 }
+.tabs,.switch { display:flex; gap:3px; flex:none; padding:3px; background:#f1f2f5; border-radius:10px }
+.tabs { margin:0 16px 6px }
+.tabs button,.switch button { flex:1; height:31px; white-space:nowrap; padding:3px; background:transparent; color:#616976 }
+.transfer button:disabled { opacity:.5; cursor:default }
+.tabs button[aria-pressed=true],.switch button[aria-pressed=true] { color:#20232a; background:white; box-shadow:0 1px 3px #1421381a }
+.tabs button:hover:not(:disabled),.switch button:hover { color:#c1112a }
+.work { flex:1; min-height:0; overflow-y:auto; padding:8px 17px 12px; scrollbar-gutter:stable }
+.entry,.source { display:block; font-size:12px; font-weight:550 }
+.number { display:flex; align-items:center; gap:6px; border:1px solid #dfe1e6; border-radius:10px; height:46px; padding:0 12px; color:#646c79; margin-top:5px; font-size:18px }
+.number:focus-within { border-color:#5869c5; box-shadow:0 0 0 2px #e8ebff }
+.number input { font:inherit; font-size:21px; font-weight:600; color:#181b24; width:100%; min-width:0; outline:none; padding:0; background:none; border:none }
+.hint,.explain { font-size:12px; line-height:1.45; color:#626a77; margin-top:6px; overflow-wrap:anywhere }
+.feeheading { font-size:12px; font-weight:550; margin:15px 0 6px }
+.switch button { font-size:11.5px; height:28px }
+.inline { margin-top:9px; font-size:13px }
+.inline .number { margin:0; height:34px; width:54%; font-size:14px; padding:0 10px }
+.inline input { font-size:14px; text-align:right }
+.totals { margin:12px 0 4px; background:#f5f6f8; padding:10px 12px; border-radius:12px }
+.totals div { font-size:13px; padding:4px 0 }
+.totals .debit { padding-bottom:8px; margin-bottom:4px; border-bottom:1px solid #e1e4e9 }
+.totals strong { font-weight:600; text-align:right; overflow-wrap:anywhere }
+.debit strong { font-size:16px }
+.totals .danger,.bad { color:#ba0e25; font-weight:600; padding-top:6px }
+.totals p { margin:5px 0 2px }
+.source,.alert { background:#fff3dc; padding:9px 10px; border-radius:8px; font-size:12px; font-weight:550; color:#77420a; margin:5px 0 8px; text-align:left; width:100% }
+button.alert:hover { background:#ffebc5 }
+.source select,.mapping select { background:#fff; border:1px solid #dadde4; border-radius:7px; color:#282c36; font:inherit; font-size:12px; padding:6px; height:32px; cursor:pointer }
+.source select { width:100%; margin-top:4px }
+.mapping select { flex:0 0 119px; max-width:119px }
+.mapping .warning { background:#fff3dc; border-color:#e4b765 }
+.explain { margin:2px 0 9px }
+.mapping { padding:5px 0; scroll-margin-top:38px }
+.layer { background:transparent; display:flex; flex-direction:column; align-items:flex-start; flex:1; min-width:0; gap:1px; color:#20232a; padding:4px 6px; cursor:zoom-in }
+.layer bdi { color:#676e7c; font-weight:400; max-width:100% }
+.layer strong { font-size:13px; font-weight:600; overflow-wrap:anywhere; max-width:100% }
+.layer:hover,.layer:focus-visible { background:#ffeff1 }
+.mapping .after { font-size:13px; text-align:right; font-weight:550; max-width:48%; overflow-wrap:anywhere }
+.conflict p { margin:0 6px 6px; color:#8b4e03 }
+.conflict .layer strong { color:#9c5103 }
+.flow { flex:none; padding:10px 16px; border-top:1px solid #e7e8eb }
+.flow button { padding:10px 14px; font-size:13px }
+.flow .primary { background:#df1433; color:white }
+.flow .primary:hover { background:#bf0e2a }
+.sync { font-size:12px; display:flex; align-items:center; gap:6px; color:#646c79 }
+.sync button { padding:2px 6px; font-size:16px; background:none }

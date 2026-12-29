@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["ES2017"],
+    "types": ["@figma/plugin-typings"]
+  },
+  "include": ["src/code.ts"],
+  "exclude": []
+}
