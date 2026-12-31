@@ -1,0 +1,8 @@
+#root:has(.inspect-result) > :is(header,p) {display:none}
+.inspect-result {padding:13px 16px; font-size:13px}
+.inspect-result strong {font-weight:550}
+.inspect-result div {display:flex; gap:6px; margin-top:8px}
+.inspect-result button {flex:1; padding:7px 10px; white-space:nowrap; justify-content:center; min-height:34px}
+.inspect-result button:last-child {margin-left:8px}
+.save-state {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.save-state button.history-info {margin:0}

@@ -3,7 +3,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
-COPY main.py database.py calculation.py ./
+COPY main.py database.py calculation.py suggestions.py vocabulary.json provider.py ./
+COPY prompts/roles.txt prompts/
 
 FROM base AS tests
 COPY requirements-dev.txt .

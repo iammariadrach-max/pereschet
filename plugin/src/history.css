@@ -1,0 +1,28 @@
+.history-nav, .history-meta, .history-entry dl > div, .history-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.history-nav { padding:6px 16px; flex:none }
+.history-nav h2 { font-size:16px; font-weight:510; letter-spacing:-.035em }
+.history-nav button { padding:7px 11px; white-space:nowrap }
+.history-panel .hint { margin:0 0 12px; padding:9px 12px; border-radius:14px; background:var(--glass); color:var(--muted) }
+.history-entry, .history-empty {
+  padding:14px 16px; margin-bottom:12px; background:white;
+  border-radius:22px;
+  box-shadow:var(--surface-shadow);
+}
+.history-empty { text-align:center; padding:24px 12px }
+.history-empty p { margin-top:5px }
+.history-meta, .history-actions { font-size:11.5px; color:var(--muted); flex-wrap:wrap }
+.history-meta span { font-size:11px; padding:3px 9px; border-radius:20px; background:var(--paper) }
+.history-entry dl { margin:6px 0 9px; font-size:12px; color:var(--muted) }
+.history-entry dl > div { align-items:baseline; padding:2px 0 }
+.history-entry dd { margin:0; color:var(--ink); text-align:right; font-weight:460; overflow-wrap:anywhere; min-width:0 }
+.history-amount { color:var(--ink); font-size:14px; font-weight:460 }
+.history-amount dd { font-size:23px; letter-spacing:-.04em; font-weight:420 }
+.history-shortfall dt, .history-shortfall dd { color:var(--error); font-weight:500 }
+.history-actions { padding-top:6px }
+.history-actions button { padding:9px 14px; margin-left:auto }
+.history-mismatch { color:#75400a; margin-bottom:9px }

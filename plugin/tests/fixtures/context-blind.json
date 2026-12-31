@@ -1,0 +1,271 @@
+[
+  {"frames": [
+    {"name": "Перевод по номеру телефона · Ввод", "fields": [
+      {"label": "На карте", "kopecks": 840000, "role": "balance"},
+      {"label": "Сумма", "kopecks": 250000, "role": "amount"},
+      {"label": "Лимит на сутки", "kopecks": 250000, "role": "ignore"}
+    ]},
+    {"name": "Проверка реквизитов", "fields": [
+      {"label": "Сумма", "kopecks": 250000, "role": "amount"},
+      {"label": "Комиссия", "kopecks": 2500, "role": "fee"},
+      {"label": "Всего", "kopecks": 252500, "role": "debit"},
+      {"label": "После перевода", "kopecks": 587500, "role": "remaining"}
+    ]},
+    {"name": "Квитанция СБП", "fields": [
+      {"label": "Зачислено получателю", "kopecks": 250000, "role": "amount"},
+      {"label": "С карты списано", "kopecks": 252500, "role": "debit"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Между своими счетами", "fields": [
+      {"label": "Доступно", "kopecks": 660030, "role": "balance"},
+      {"label": "Перевести", "kopecks": 600030, "role": "amount"}
+    ]},
+    {"name": "Проверьте перевод", "fields": [
+      {"label": "Сумма перевода", "kopecks": 600030, "role": "amount"},
+      {"label": "За операцию", "kopecks": 0, "role": "fee"},
+      {"label": "К списанию", "kopecks": 600030, "role": "debit"},
+      {"label": "Останется", "kopecks": 60000, "role": "remaining"}
+    ]},
+    {"name": "Перевод завершён", "fields": [
+      {"label": "Пополнение счёта", "kopecks": 600030, "role": "amount"},
+      {"label": "Баланс карты после", "kopecks": 60000, "role": "remaining"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Ввод суммы", "fields": [
+      {"label": "Перевод", "kopecks": 950000, "role": "amount"},
+      {"label": "Баланс", "kopecks": 950000, "role": "balance"},
+      {"label": "Без комиссии в месяц", "kopecks": 950000, "role": "ignore"}
+    ]},
+    {"name": "Денег недостаточно", "fields": [
+      {"label": "На счёте", "kopecks": 950000, "role": "balance"},
+      {"label": "К переводу", "kopecks": 950000, "role": "amount"},
+      {"label": "Комиссия банка", "kopecks": 9500, "role": "fee"},
+      {"label": "Нужно всего", "kopecks": 959500, "role": "debit"},
+      {"label": "Не хватает", "kopecks": 9500, "role": "shortfall"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Получателю в другой банк", "fields": [
+      {"label": "Вы отправляете", "kopecks": 125000, "role": "amount"},
+      {"label": "С карты доступно", "kopecks": 400000, "role": "balance"}
+    ]},
+    {"name": "Согласие на перевод", "fields": [
+      {"label": "Получателю", "kopecks": 125000, "role": "amount"},
+      {"label": "Услуги банка", "kopecks": 3900, "role": "fee"},
+      {"label": "Всего спишем", "kopecks": 128900, "role": "debit"}
+    ]},
+    {"name": "Выписка по карте", "fields": [
+      {"label": "Списание", "kopecks": -128900, "role": "debit"},
+      {"label": "Сумма получателю", "kopecks": 125000, "role": "amount"},
+      {"label": "В том числе комиссия", "kopecks": 3900, "role": "fee"},
+      {"label": "Остаток на карте", "kopecks": 271100, "role": "remaining"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Переводы · Быстрый ввод", "fields": [
+      {"label": "Баланс карты", "kopecks": 2000000, "role": "balance"},
+      {"label": "Сколько отправить", "kopecks": 300000, "role": "amount"},
+      {"label": "Прошлый перевод", "kopecks": 300000, "role": "ignore"}
+    ]},
+    {"name": "Подтверждение", "fields": [
+      {"label": "Сумма", "kopecks": 300000, "role": "amount"},
+      {"label": "Плата за перевод", "kopecks": 1500, "role": "fee"},
+      {"label": "Сумма с комиссией", "kopecks": 301500, "role": "debit"},
+      {"label": "Баланс после", "kopecks": 1698500, "role": "remaining"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Форма перевода", "fields": [
+      {"label": "Перевести на карту", "kopecks": 450000, "role": "amount"},
+      {"label": "Доступно", "kopecks": 700000, "role": "balance"}
+    ]},
+    {"name": "Проверить и отправить", "fields": [
+      {"label": "Сумма перевода", "kopecks": 450000, "role": "amount"},
+      {"label": "Размер комиссии", "kopecks": 4500, "role": "fee"},
+      {"label": "С учётом комиссии", "kopecks": 454500, "role": "debit"}
+    ]},
+    {"name": "Чек", "fields": [
+      {"label": "Сумма", "kopecks": 450000, "role": "amount"},
+      {"label": "Сбор", "kopecks": 4500, "role": "fee"},
+      {"label": "Итого", "kopecks": 454500, "role": "debit"},
+      {"label": "Текущий лимит", "kopecks": 450000, "role": "ignore"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Запрос на перевод", "fields": [
+      {"label": "Запрошено получателем", "kopecks": 520000, "role": "amount"},
+      {"label": "Баланс", "kopecks": 300000, "role": "balance"},
+      {"label": "Комиссия", "kopecks": 0, "role": "fee"}
+    ]},
+    {"name": "Не удалось отправить", "fields": [
+      {"label": "Для перевода не хватает", "kopecks": 220000, "role": "shortfall"},
+      {"label": "Доступные средства", "kopecks": 300000, "role": "balance"},
+      {"label": "Перевод", "kopecks": 520000, "role": "amount"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Перевод по реквизитам", "fields": [
+      {"label": "Остаток до операции", "kopecks": 1050000, "role": "balance"},
+      {"label": "Сумма платежа", "kopecks": 999900, "role": "amount"}
+    ]},
+    {"name": "Проверка платежа", "fields": [
+      {"label": "К зачислению", "kopecks": 999900, "role": "amount"},
+      {"label": "Тариф за перевод", "kopecks": 10000, "role": "fee"},
+      {"label": "Общая сумма списания", "kopecks": 1009900, "role": "debit"},
+      {"label": "На счёте останется", "kopecks": 40100, "role": "remaining"}
+    ]},
+    {"name": "Успешная операция", "fields": [
+      {"label": "Отправлено", "kopecks": 999900, "role": "amount"},
+      {"label": "Удержано банком за услугу", "kopecks": 10000, "role": "fee"},
+      {"label": "Списано", "kopecks": 1009900, "role": "debit"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Карточка операции", "fields": [
+      {"label": "Сумма", "kopecks": 100000, "role": "unknown"},
+      {"label": "Детали", "kopecks": 100000, "role": "unknown"},
+      {"label": "Лимит", "kopecks": 100000, "role": "ignore"}
+    ]},
+    {"name": "Перевод · Чек", "fields": [
+      {"label": "Получателю", "kopecks": 100000, "role": "amount"},
+      {"label": "Без подписи", "kopecks": 100000, "role": "unknown"},
+      {"label": "Комиссия", "kopecks": 0, "role": "fee"},
+      {"label": "К списанию", "kopecks": 100000, "role": "debit"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Куда перевести", "fields": [
+      {"label": "Доступно на карте", "kopecks": 310002, "role": "balance"},
+      {"label": "Сумма перевода", "kopecks": 300000, "role": "amount"}
+    ]},
+    {"name": "Не хватает средств", "fields": [
+      {"label": "Необходимо списать", "kopecks": 310003, "role": "debit"},
+      {"label": "Комиссия", "kopecks": 10003, "role": "fee"},
+      {"label": "Пополните карту на", "kopecks": 1, "role": "shortfall"},
+      {"label": "Доступно", "kopecks": 310002, "role": "balance"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Перевод другу · Ввод", "fields": [
+      {"label": "Сумма", "kopecks": 120000, "role": "amount"},
+      {"label": "Доступно для перевода", "kopecks": 280000, "role": "balance"},
+      {"label": "Размер кешбэка", "kopecks": 1200, "role": "ignore"}
+    ]},
+    {"name": "Подтвердите действие", "fields": [
+      {"label": "Перевод", "kopecks": 120000, "role": "amount"},
+      {"label": "Комиссия", "kopecks": 1200, "role": "fee"},
+      {"label": "Итого к списанию", "kopecks": 121200, "role": "debit"},
+      {"label": "После операции", "kopecks": 158800, "role": "remaining"}
+    ]},
+    {"name": "Чек перевода", "fields": [
+      {"label": "Перевод", "kopecks": 110000, "role": "amount"},
+      {"label": "Списано", "kopecks": 121200, "role": "debit"},
+      {"label": "Остаток после операции", "kopecks": 158800, "role": "remaining"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Мгновенный перевод", "fields": [
+      {"label": "На счёте сейчас", "kopecks": 15150, "role": "balance"},
+      {"label": "Перевод", "kopecks": 15000, "role": "amount"},
+      {"label": "Комиссия", "kopecks": 150, "role": "fee"}
+    ]},
+    {"name": "Подтверждение перевода", "fields": [
+      {"label": "Сумма", "kopecks": 15000, "role": "amount"},
+      {"label": "Сбор банка", "kopecks": 150, "role": "fee"},
+      {"label": "Итого", "kopecks": 15150, "role": "debit"},
+      {"label": "Останется на счёте", "kopecks": 0, "role": "remaining"}
+    ]},
+    {"name": "История операций · Детали", "fields": [
+      {"label": "Списано", "kopecks": -15150, "role": "debit"},
+      {"label": "Баланс после операции", "kopecks": 0, "role": "remaining"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Перевод · Ввод", "fields": [
+      {"label": "Доступно", "kopecks": 730000, "role": "balance"},
+      {"label": "Сумма", "kopecks": 219900, "role": "amount"},
+      {"label": "Сумма", "kopecks": 349900, "role": "unknown"}
+    ]},
+    {"name": "Проверка", "fields": [
+      {"label": "Другое", "kopecks": 100, "role": "unknown"},
+      {"label": "Получатель получит", "kopecks": 219900, "role": "amount"},
+      {"label": "Комиссия", "kopecks": 100, "role": "fee"},
+      {"label": "К списанию", "kopecks": 220000, "role": "debit"},
+      {"label": "Новый баланс", "kopecks": 510000, "role": "remaining"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Платёж по QR", "fields": [
+      {"label": "Средства на карте", "kopecks": 620000, "role": "balance"},
+      {"label": "К оплате с комиссией", "kopecks": 505000, "role": "debit"},
+      {"label": "Сумма без комиссии", "kopecks": 500000, "role": "amount"},
+      {"label": "Комиссия", "kopecks": 5000, "role": "fee"}
+    ]},
+    {"name": "Квитанция", "fields": [
+      {"label": "Сумма зачисления", "kopecks": 500000, "role": "amount"},
+      {"label": "Стоимость услуги", "kopecks": 5000, "role": "fee"},
+      {"label": "Итоговое списание", "kopecks": 505000, "role": "debit"},
+      {"label": "Баланс после платежа", "kopecks": 115000, "role": "remaining"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Перевод без комиссии · Ввод", "fields": [
+      {"label": "Сумма перевода", "kopecks": 400000, "role": "amount"},
+      {"label": "Бесплатный лимит", "kopecks": 400000, "role": "ignore"},
+      {"label": "Баланс карты", "kopecks": 800000, "role": "balance"}
+    ]},
+    {"name": "Чек", "fields": [
+      {"label": "Получателю", "kopecks": 400000, "role": "amount"},
+      {"label": "Комиссия", "kopecks": 0, "role": "fee"},
+      {"label": "Списание", "kopecks": 400000, "role": "debit"},
+      {"label": "Остаток", "kopecks": 400000, "role": "remaining"},
+      {"label": "Остаток лимита", "kopecks": 0, "role": "ignore"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Недостаточно денег", "fields": [
+      {"label": "Доступно на счёте", "kopecks": 720000, "role": "balance"},
+      {"label": "Перевод", "kopecks": 750000, "role": "amount"},
+      {"label": "Комиссия за операцию", "kopecks": 3500, "role": "fee"},
+      {"label": "Сумма к списанию", "kopecks": 753500, "role": "debit"},
+      {"label": "Недостающая сумма", "kopecks": 33500, "role": "shortfall"}
+    ]},
+    {"name": "Пополнение для перевода", "fields": [
+      {"label": "Внесите ещё", "kopecks": 33500, "role": "shortfall"},
+      {"label": "Максимум за раз", "kopecks": 1000000, "role": "ignore"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Сведения о переводе", "fields": [
+      {"label": "Перевод", "kopecks": 80900, "role": "amount"},
+      {"label": "Значение", "kopecks": 4500, "role": "unknown"},
+      {"label": "Итог за месяц", "kopecks": 80900, "role": "ignore"},
+      {"label": "Плата сервиса", "kopecks": 900, "role": "fee"},
+      {"label": "Расход с комиссией", "kopecks": 81800, "role": "debit"}
+    ]},
+    {"name": "История · Перевод выполнен", "fields": [
+      {"label": "Списание", "kopecks": -81800, "role": "debit"},
+      {"label": "Было на карте", "kopecks": 200000, "role": "balance"},
+      {"label": "Стало на карте", "kopecks": 118200, "role": "remaining"},
+      {"label": "Прочее", "kopecks": 900, "role": "unknown"}
+    ]}
+  ]},
+  {"frames": [
+    {"name": "Баланс до перевода", "fields": [
+      {"label": "Баланс", "kopecks": 541025, "role": "balance"},
+      {"label": "Сумма перевода", "kopecks": 41025, "role": "amount"}
+    ]},
+    {"name": "Проверка данных", "fields": [
+      {"label": "Получателю", "kopecks": 41025, "role": "amount"},
+      {"label": "Комиссия", "kopecks": 500, "role": "fee"},
+      {"label": "Спишется", "kopecks": 41525, "role": "debit"},
+      {"label": "Останется", "kopecks": 499500, "role": "remaining"}
+    ]},
+    {"name": "Баланс после перевода", "fields": [
+      {"label": "Баланс", "kopecks": 499500, "role": "remaining"},
+      {"label": "Лимит переводов", "kopecks": 500000, "role": "ignore"}
+    ]}
+  ]}
+]

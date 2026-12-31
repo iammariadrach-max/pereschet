@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title" xml:lang="ru">Пересчёт</title>
+  <rect width="128" height="128" rx="32" fill="#292728"/>
+  <g fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 48H100L80 28" stroke="#FFF9F1"/>
+    <path d="M100 80H28L48 100" stroke="#FFBE82"/>
+  </g>
+</svg>

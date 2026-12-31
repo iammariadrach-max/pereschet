@@ -64,11 +64,20 @@ export function calculate(data: RequestData): Result {
 
 /** Parse a unitless numeric input. The form supplies ₽ or % separately. */
 export function parseInput(text: string): number | null {
-  if (typeof text !== 'string') return null;
+  // Validate the entire input instead of truncating a paste to a valid prefix.
+  if (typeof text !== 'string' || text.length > 24) return null;
   const parts = /^(\d+|\d{1,3}(?:[ \u00a0\u2000-\u200a\u202f\u205f\u3000]\d{3})+)(?:[.,](\d{1,2}))?$/.exec(text.trim());
   if (!parts) return null;
   const value = Number(parts[1].replace(/\s/g, '') + (parts[2] || '').padEnd(2, '0'));
   return inRange(value, 0, MAX_INPUT) ? value : null;
+}
+
+/** Only remove the suffix already printed by this field. Keep invalid text editable. */
+export function normalizeUnitInput(text: string, unit: '₽' | '%'): string {
+  const trimmed = text.trim();
+  if (!trimmed.endsWith(unit)) return text;
+  const digits = trimmed.slice(0, -1).trim();
+  return parseInput(digits) === null ? text : digits;
 }
 
 export function formatMoney(value: number): string {

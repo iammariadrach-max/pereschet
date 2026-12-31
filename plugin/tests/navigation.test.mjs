@@ -151,3 +151,67 @@ test("prefer a nearby debit caption over the generic name of the amount layer", 
   const frame = container("FRAME", "1:1", [title, amount]);
   assert.equal(launch([frame], [frame]).frames()[0].amounts[0].label, "К списанию");
 });
+
+test("keeps unfamiliar banking captions without adjacent personal details or previous amounts", () => {
+  const title = text("1:2", "Стоимость услуги");
+  const amount = text("1:3", "100 ₽");
+  title.absoluteBoundingBox = {x: 10,y: 10,width: 90,height: 20};
+  amount.absoluteBoundingBox = {x: 120,y: 10,width: 90,height: 20};
+  const frame = container("FRAME", "1:1", [title, amount,
+    text("1:4", "Получатель Иван получит 500 ₽, с карты •• 1234 спишется 600 ₽"),
+    text("1:5", "Вам останется 900 ₽")]);
+  assert.deepEqual(launch([frame],[frame]).frames()[0].amounts.map(a=>a.label),
+    ["Стоимость услуги","Получатель получит","С карты спишется","Вам останется"]);
+});
+
+test("missing and generic labels stay distinct, even when a layer name repeats the full text",()=>{
+  const mixed = text("1:3","Комиссия 500 ₽, 500 ₽");
+  mixed.name = mixed.characters;
+  const frame = container("FRAME","1:1",[text("1:2","100 ₽"),mixed]);
+  const labels = launch([frame],[frame]).frames()[0].amounts.map(a=>a.label);
+  assert.deepEqual(labels,["Без подписи","Комиссия","Без подписи"]);
+});
+
+test("local captions preserve context words, stripping contact details and unknown names",()=>{
+  const frame = container("FRAME","1:1",[
+    text("1:2","Ваш баланс меньше необходимого на 100 ₽"),
+    text("1:3","Списано за операцию 150 ₽"),
+    text("1:4","Получатель Мария Петрова · maria@example.net · получит 400 ₽"),
+    text("1:5","Деньги отправлены 500 ₽"),
+    text("1:6","Перевод выполнен 500 ₽"),
+    text("1:7","Баланс бонусного счёта 50 ₽"),
+  ]);
+  assert.deepEqual(launch([frame],[frame]).frames()[0].amounts.map(a=>a.label),[
+    "Ваш баланс меньше необходимого на","Списано за операцию","Получатель получит",
+    "Деньги отправлены","Перевод выполнен","Баланс бонусного счета",
+  ]);
+});
+
+test("prefers a row label from the same nested group and accepts a right-aligned caption above",()=>{
+  const left = text("1:2","Плата за услугу"), other = text("1:3","Баланс");
+  const amount = text("1:4","100 ₽"), above = text("1:5","После перевода"), second = text("1:6","50 ₽");
+  left.absoluteBoundingBox={x:10,y:15,width:120,height:20};
+  other.absoluteBoundingBox={x:145,y:15,width:60,height:20};
+  amount.absoluteBoundingBox={x:220,y:15,width:60,height:20};
+  above.absoluteBoundingBox={x:80,y:70,width:200,height:20};
+  second.absoluteBoundingBox={x:220,y:95,width:60,height:20};
+  const frame=container("FRAME","1:1",[container("GROUP","1:8",[left,amount]),other,above,second]);
+  assert.deepEqual(launch([frame],[frame]).frames()[0].amounts.map(a=>a.label),["Плата за услугу","После перевода"]);
+});
+
+test("filtering never reduces an unrelated amount to the generic transfer label",()=>{
+  const mortgage = text("1:2","Сумма ипотеки 100 ₽");
+  mortgage.name="Сумма";
+  const frame=container("FRAME","1:1",[mortgage,
+    text("1:3","Сумма предыдущего перевода 50 ₽"),
+    text("1:4","Прошлый перевод 50 ₽"),
+    text("1:5","Пополнение вчера 50 ₽"),
+    text("1:6","Остаток суточного лимита 50 ₽"),
+    text("1:7","Баланс после пополнения 50 ₽"),
+    text("1:8","Сумма шаблона 50 ₽"),
+  ]);
+  assert.deepEqual(launch([frame],[frame]).frames()[0].amounts.map(a=>a.label),[
+    "Без подписи","Сумма предыдущего перевода","Прошлый перевод","Пополнение вчера",
+    "Остаток суточного лимита","Баланс после пополнения","Сумма шаблона",
+  ]);
+});

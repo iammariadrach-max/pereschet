@@ -1,0 +1,81 @@
+[
+  {
+    "name": "Клевер · По номеру карты",
+    "amount": 800000,
+    "balance": 3125000,
+    "fee": { "kind": "percent", "value": 75 },
+    "next": 1245000,
+    "expected": { "fee": 9338, "debit": 1254338, "remaining": 1870662 },
+    "frames": [
+      {
+        "name": "Клевер · Ввод",
+        "title": "Сколько отправим?",
+        "rows": [
+          { "label": "На карте", "role": "balance", "value": 3125000 },
+          { "label": "Сумма перевода", "role": "amount", "value": 800000 },
+          { "label": "Комиссия", "role": "fee", "value": 6000 },
+          { "label": "Лимит на день", "role": "ignore", "value": 8000000 }
+        ]
+      },
+      {
+        "name": "Клевер · Подтверждение",
+        "title": "Проверьте перевод",
+        "rows": [
+          { "label": "Получателю", "role": "amount", "value": 800000 },
+          { "label": "Комиссия банка", "role": "fee", "value": 6000 },
+          { "label": "Спишем с карты", "role": "debit", "value": 806000 },
+          { "label": "Останется на карте", "role": "remaining", "value": 2319000 }
+        ]
+      },
+      {
+        "name": "Клевер · Чек",
+        "title": "Деньги отправлены",
+        "rows": [
+          { "label": "Перевод", "role": "amount", "value": 800000 },
+          { "label": "Комиссия", "role": "fee", "value": 6000 },
+          { "label": "Списано", "role": "debit", "value": -806000 },
+          { "label": "Остаток", "role": "remaining", "value": 2319000 }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Контур · Платёж по реквизитам",
+    "amount": 346070,
+    "balance": 920000,
+    "fee": { "kind": "fixed", "value": 2900 },
+    "next": 600025,
+    "expected": { "fee": 2900, "debit": 602925, "remaining": 317075 },
+    "frames": [
+      {
+        "name": "Контур · Ввод",
+        "title": "Параметры платежа",
+        "rows": [
+          { "label": "Доступно на счёте", "role": "balance", "value": 920000 },
+          { "label": "Сумма платежа", "role": "amount", "value": 346070 },
+          { "label": "Предыдущий платёж", "role": "ignore", "value": 346070 }
+        ]
+      },
+      {
+        "name": "Контур · Подтверждение",
+        "title": "Подтверждение операции",
+        "rows": [
+          { "label": "К зачислению", "role": "amount", "value": 346070 },
+          { "label": "Сбор за перевод", "role": "fee", "value": 2900 },
+          { "label": "Итого к списанию", "role": "debit", "value": 348970 },
+          { "label": "Баланс после платежа", "role": "remaining", "value": 571030 }
+        ]
+      },
+      {
+        "name": "Контур · Чек",
+        "title": "Платёж исполнен",
+        "rows": [
+          { "label": "Зачислено", "role": "amount", "value": 346070 },
+          { "label": "Комиссия за операцию", "role": "fee", "value": 2900 },
+          { "label": "Сумма списания", "role": "debit", "value": 348970 },
+          { "label": "Остаток на счёте", "role": "remaining", "value": 571030 }
+        ]
+      }
+    ]
+  }
+]

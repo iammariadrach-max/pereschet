@@ -4,6 +4,7 @@
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
     "types": ["react", "react-dom"],
     "jsx": "react-jsx",
     "noEmit": true,
@@ -13,5 +14,5 @@
     "verbatimModuleSyntax": true
   },
   "include": ["src"],
-  "exclude": ["src/code.ts", "src/copy.ts"]
+  "exclude": ["src/code.ts", "src/demo.ts", "src/copy.ts", "src/localCaption.ts"]
 }

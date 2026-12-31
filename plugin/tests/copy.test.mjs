@@ -262,3 +262,11 @@ test("growing a one-digit fee keeps the digits bold and the currency regular", a
   assert.ok(layer.characters.endsWith(fee.replacement));
   assert.deepEqual(layer.styles.slice(-5), [bold, bold, bold, regular, regular]);
 });
+
+test('only a new copy gets the cleaned frame name', async () => {
+  const f=fixture();
+  f.input.name='01 · Ввод';
+  const [copy]=await f.run();
+  assert.equal(f.input.name,'01 · Ввод');
+  assert.equal(copy.name,'01 Ввод — Пересчёт');
+});

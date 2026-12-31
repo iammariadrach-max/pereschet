@@ -1,0 +1,62 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пересчёт</title>
+<style>
+__FONT__
+
+*{box-sizing:border-box}body{margin:0;color:#29262c;background:radial-gradient(ellipse at 10% 12%,#ffdbc4aa,transparent 52%),radial-gradient(ellipse at 80% 75%,#c9bfd976,transparent 50%),#f5f2ef;font:15px/1.5 Manrope,system-ui;min-height:100vh;display:grid;place-items:center}
+main{width:min(1230px,96%);display:grid;grid-template-columns:390px 1fr;gap:4vw;align-items:center;margin:30px auto}
+iframe{display:block;width:390px;height:590px;border:0;border-radius:20px;box-shadow:0 20px 56px #452c4121,0 0 0 1px #fff9}
+h1{text-wrap:balance;font-size:clamp(34px,4.2vw,60px);line-height:1.04;letter-spacing:-.05em;margin:20px 0}button{border:1px solid #20192940;border-radius:32px;background:transparent;padding:9px 16px;font:inherit;color:inherit;cursor:pointer}button:hover{background:#fff8}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 24px}article{border:1px solid white;padding:14px;background:#ffffff75;border-radius:20px;min-width:0}b{font-size:14px}article div{margin-top:12px;font-size:12px;color:#635d65}strong{display:block;font-size:16px;font-weight:550;letter-spacing:-.3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+article div:first-of-type strong{font-size:clamp(18px,2vw,26px);color:#403662}article:last-child div:first-of-type strong{color:#25614e}.active{outline:2px solid #ca7d48}#status{margin-top:26px;font-weight:600}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr);max-width:650px}#panel{margin:auto;max-width:100%;width:390px}section{min-width:0}iframe{transform-origin:top left}}
+@media(max-width:580px){#cards{grid-template-columns:1fr}article div{display:flex;justify-content:space-between;align-items:center}}
+</style>
+<main><div id="panel"><iframe title="Плагин Пересчёт" sandbox="allow-scripts"></iframe></div><section>
+<h1>Перевод на трёх экранах</h1>
+<div id="status" role="status">Исходные экраны</div><div id="cards"></div>
+<button id="restart">Начать заново ↻</button>
+
+</section></main>
+<script>
+__PLAN__
+const app=__APP__,screens=__FRAMES__,frame=document.querySelector('iframe'),cards=document.querySelector('#cards'),statusLabel=document.querySelector('#status')
+const historyKey='pereschet.iris.history.v1'
+function readSaved(){
+ try{
+  const data=JSON.parse(localStorage.getItem(historyKey)||'[]')
+  return Array.isArray(data)?reviewPlan.mergeRows([],data):[]
+ }catch{return []}
+}
+let saved=readSaved(),revision=0,mode='originals',edits=[],compact=false,draft
+function render(next='originals',id){
+ mode=next;cards.replaceChildren();statusLabel.textContent=next==='copies'?'Копии экранов':'Исходные экраны'
+ for(const f of screens){
+ const a=document.createElement('article'),title=document.createElement('b');title.textContent=f.name.split(' · ').at(-1);a.append(title)
+ for(const x of f.amounts){const line=document.createElement('div'),num=document.createElement('strong');line.textContent=x.label
+ const edit=next==='copies'&&edits.find(e=>e.layerId===x.layerId)
+ if(edit)num.style.color='#12634f';num.textContent=edit?edit.replacement:x.raw
+ if(id===x.layerId)a.className='active'
+ line.append(num);a.append(line)}
+ cards.append(a)}
+}
+function size(){const scale=Math.min(1,document.querySelector('#panel').clientWidth/390),h=compact?100:590;frame.style.height=h+'px';frame.style.transform='scale('+scale+')';frame.parentElement.style.height=h*scale+'px'}
+window.onresize=size
+window.onmessage=e=>{
+ const m=e.data?.pluginMessage;if(e.source!==frame.contentWindow||!m?.session)return
+ const reply=o=>e.source.postMessage({pluginMessage:{session:m.session,...o}},'*')
+ if(m.type==='refresh'){revision++;if(!m.keepDraft)draft=revision;compact=false;size();render();reply({type:'selection',revision,draftRevision:m.keepDraft?draft:undefined,frames:screens})}
+ if(m.type==='history'){
+ if(m.action==='put' && m.row){
+  saved=reviewPlan.mergeRows(saved,[m.row])
+  try{localStorage.setItem(historyKey,JSON.stringify(saved))}
+  catch{return reply({type:'historyReply',token:m.token,revision:m.revision,error:'storage'})}
+ }
+ reply({type:'historyReply',token:m.token,revision:m.revision,scenario:'b'.repeat(64),snapshot:'c'.repeat(64),rows:saved,ok:true})}
+ if(m.type==='apply'&&m.revision===revision&&m.confirmed===true){edits=reviewPlan.prepare(screens,m.plan);render('copies');reply({type:'copyResult',status:'success',revision,requestId:m.requestId,frames:screens.length,changes:edits.length})}
+ if(m.type==='resultView'){compact=m.target!=='return';size();render(m.target==='copies'?'copies':'originals');reply({type:'resultView',revision,target:m.target})}
+ if(['locate','highlight','overview','clearHighlight'].includes(m.type))render(mode,m.layerId)
+}
+function reset(){compact=false;edits=[];size();render();frame.srcdoc=app}
+document.querySelector('#restart').onclick=reset;reset()
+</script></html>

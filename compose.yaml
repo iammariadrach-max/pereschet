@@ -1,6 +1,6 @@
 x-backend: &backend
   build: ./backend
-  environment:
+  environment: &backend-env
     PGHOST: db
     PGDATABASE: pereschet
     PGUSER: pereschet
@@ -26,6 +26,10 @@ services:
 
   api:
     <<: *backend
+    environment:
+      <<: *backend-env
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gpt-5.4-mini}
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:

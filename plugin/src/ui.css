@@ -1,41 +1,96 @@
+:root {
+  --header-height: 56px;
+  --ink: #272526;
+  --muted: #625c60;
+  --line: rgba(60,40,47,.15);
+  --glass: #fff;
+  --paper: #f5f3ef;
+  --tile: #ebe8e3;
+  --surface-shadow: 0 6px 18px #41243108;
+  --accent: #ffbe82;
+  --error: #992c33;
+  --ok: #205a47;
+  --focus: #61459d;
+}
+
 * { box-sizing: border-box }
 body, h1, h2, h3, p, ul { margin: 0 }
 body {
-  color: #20232a; background: #fff;
-  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 13px/1.45 var(--font,system-ui), system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -.012em;
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; z-index: -1; height: 134px;
+  background:
+    linear-gradient(transparent 42%,var(--paper)),
+    radial-gradient(ellipse 64% 90% at 90% 15%,#edb6b9,transparent),
+    radial-gradient(ellipse 58% 105% at 52% 0,#ffe2c6,transparent),
+    linear-gradient(117deg,#dedfee,#f7d8d1);
+}
+body:has(.welcome)::before { height: 70vh }
+body:has(.inspect-result)::before { display:none }
 #root { height: 100vh; display: flex; flex-direction: column }
-header, button, h3 { display: flex; align-items: center }
-header { flex: none; padding: 0 18px; gap: 10px }
-header { height: 52px; border-bottom: 1px solid #ebecef }
-h1 { font-size: 18px; letter-spacing: -.5px }
-h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.5px }
-p, small, header span { font-size: 12px; color: #626a77 }
-header span { white-space:nowrap; font-size:11px }
-header span, small { margin-left: auto }
-svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
-.logo { background: #e51434; color: white; border-radius: 9px; stroke-width: 2.2 }
-button {
-  background: #f3f4f6; color: #353942; border: 0; border-radius: 8px; padding: 7px;
-  font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; gap: 6px;
+button, h3 { display: flex; align-items: center }
+header {
+  height: var(--header-height); flex: none; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
 }
-button:hover { background: #e7e9ef }
-button:active { background: #dcdee5 }
-:focus-visible { outline: 2px solid #4165dc; outline-offset: -2px }
+h1 { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 20px; line-height: 1.15; font-weight: 600; letter-spacing: -.05em }
+h1::before { content:""; width: 30px; height: 30px; background: url(../assets/icon.svg) center / contain no-repeat }
+h2 { font-size: 19px; line-height: 1.25; font-weight: 520; letter-spacing: -.04em }
+p, small { font-size: 12px; color: var(--muted) }
+small { margin-left: auto }
+svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+header span {
+  display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  font-size: 11.5px; font-weight: 550; color: #493c3c;
+}
+.notice {
+  margin: 0 16px 6px; padding: 7px 12px;
+  border-radius: 14px; background: var(--glass); color: var(--ink);
+}
+button {
+  background: linear-gradient(115deg,#f1e8df,#e9e5e8); color: var(--ink); border: 0;
+  border-radius: 100px; padding: 7px 12px; justify-content: center;
+  font: inherit; font-size: 12px; font-weight: 490; letter-spacing: inherit; cursor: pointer; gap: 6px;
+  transition: filter .14s, box-shadow .14s;
+}
+button:hover:enabled { filter: brightness(.96) }
+:is(header, .topline, .history-nav) button {
+  background: linear-gradient(150deg,#fff,#fffbf6);
+  box-shadow: 0 3px 9px #562b3814;
+}
+button.primary, .history-actions button, .inspect-result button[aria-pressed=true] {
+  background: linear-gradient(120deg,#383437,#242325); color: white;
+  box-shadow: 0 3px 7px #3721231a;
+  outline-color: #e7d4ff; outline-offset: -4px;
+}
+button:active:enabled { filter: brightness(.9) }
+button:disabled { opacity: .53; cursor: default }
+header button { width: 32px; height: 32px; padding: 0 }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px }
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto }
-.empty { margin: auto; padding: 18px; text-align: center; overflow-wrap: anywhere }
+/* Balance the space taken by the header around the whole panel's midpoint. */
+main:has(> .welcome) { padding-bottom: var(--header-height) }
+.empty { width: calc(100% - 32px); margin: auto; padding: 26px 14px; text-align: center; overflow-wrap: anywhere }
+section.empty { background: white; flex: none; border-radius: 26px; box-shadow: var(--surface-shadow) }
+.welcome h2 { font-weight: 600 }
 .empty p { margin-top: 7px; font-size: 13px }
 .empty svg { display: block; margin: 0 auto 15px }
 .empty button { margin: 14px auto 0 }
 .frame + .frame { margin-top: 7px }
 h3 {
   position: sticky; top: 0; z-index: 1;
-  background: #f3f4f6; border-radius: 7px;
-  padding: 8px 10px; font-size: 12px; gap: 8px; font-weight: 600;
+  background: var(--tile); border-radius: 12px;
+  padding: 8px 10px; font-size: 12px; gap: 8px; font-weight: 520;
 }
-h3 svg { color: #737b89 }
+h3 svg { color: var(--muted) }
 bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 small { flex: none; font-weight: 450 }
 ul { padding: 0; list-style: none }
-li + li { border-top: 1px solid #f1f2f4 }
+li + li { margin-top: 2px }
+@media (prefers-reduced-motion: reduce) { button { transition: none } }

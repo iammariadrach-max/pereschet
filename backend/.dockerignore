@@ -6,3 +6,8 @@
 !tests/*.py
 !calculation.py
 !tests/calculation_cases.json
+!suggestions.py
+!provider.py
+!vocabulary.json
+!prompts/
+!prompts/roles.txt

@@ -1,4 +1,4 @@
-import { calculate, type RequestData, type Result } from './calc';
+import { calculate, formatMoney, type RequestData, type Result } from './calc';
 import type { Amount, Frame } from './messages';
 
 export const roles = {
@@ -9,13 +9,14 @@ export type Role = keyof typeof roles;
 export type Field = Amount & { key:string; frame:string; frameId:string; role:Role };
 type Rule = RequestData['fee'];
 
-function suggest(label: string, frame: string): Role {
+export function suggest(label: string, frame: string): Role {
   switch (label.trim().toLowerCase()) {
     case 'перевод': case 'сумма перевода': case 'получателю': case 'к зачислению': case 'зачислено': return 'amount';
     case 'сумма': return /(?:^|[^а-яёa-z])(?:ввод|чек|получателю)(?:[^а-яёa-z]|$)/i.test(frame) ? 'amount' : 'unknown';
     case 'комиссия': case 'размер комиссии': case 'сбор': return 'fee';
     case 'к списанию': case 'списание': case 'списано': case 'всего списано': case 'итого': return 'debit';
-    case 'баланс': case 'доступно': case 'на счёте': case 'на счете': return 'balance';
+    case 'баланс': return /баланс после/i.test(frame) ? 'remaining' : 'balance';
+    case 'доступно': case 'на счёте': case 'на счете': return 'balance';
     case 'остаток': case 'осталось': case 'после перевода': return 'remaining';
     case 'нехватка': case 'не хватает': return 'shortfall';
     case 'лимит': return 'ignore';
@@ -25,10 +26,20 @@ function suggest(label: string, frame: string): Role {
 
 export function fieldsFor(frames:Frame[]): Field[] {
   const fields: Field[] = [];
-  for (const frame of frames) for (const a of frame.amounts) fields.push({
-    ...a, key: JSON.stringify([frame.id, a.layerId, a.start, a.end]),
-    frame: frame.name, frameId: frame.id, role: suggest(a.label, frame.name),
-  });
+  for (const frame of frames) {
+    const multiple=frame.amounts.filter(a=>a.label.trim().toLowerCase()==='сумма').length>1;
+    for (const a of frame.amounts) {
+      const role=suggest(a.label,frame.name);
+      const ambiguous=multiple && a.label.trim().toLowerCase()==='сумма';
+      // Match the model's sign policy even when the assistant is skipped.
+      const unsupportedSign=a.kopecks<0 && role!=='debit' && role!=='ignore';
+      fields.push({
+        ...a, key: JSON.stringify([frame.id, a.layerId, a.start, a.end]),
+        frame: frame.name, frameId: frame.id,
+        role: ambiguous || unsupportedSign ? 'unknown' : role,
+      });
+    }
+  }
   return fields;
 }
 
@@ -48,6 +59,11 @@ export function proposed(field: Field, result: Result): number | null {
   if (value === null) return null;
   // A negative transaction in the statement is the same debit with a minus.
   return (role === 'debit' && field.kopecks < 0 && value) ? -value : value;
+}
+
+export function replacementText(field:Field,value:number):string {
+  const plus=value>=0 ? /^\+\s*/.exec(field.raw)?.[0] ?? '' : '';
+  return plus+formatMoney(value);
 }
 
 export function compare(fields:Field[], amount:number, balance:number|null, fee:Rule) {

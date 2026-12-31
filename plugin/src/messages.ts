@@ -3,7 +3,7 @@ export type Amount = {
   kopecks: number; start: number; end: number;
 };
 export type Frame = { id: string; name: string; textCount: number; amounts: Amount[] };
-export type Scan = { frames: Frame[]; revision?: number; error?: string };
+export type Scan = { canDemo?:boolean; frames: Frame[]; revision?: number; draftRevision?: number; error?: string };
 function isAmount(value: unknown): value is Amount {
   if (!value || typeof value !== 'object') return false;
   const a = value as Partial<Amount>;
@@ -23,13 +23,16 @@ function isFrame(value: unknown): value is Frame {
 
 // Figma Desktop can relay events through a nested frame. Correlate replies
 // with this UI instance instead of comparing the WindowProxy to window.parent.
-export function readScan(event: {data: {pluginMessage?: {type?: string; session?: string; error?: unknown; frames?: unknown; revision?: number}}}, session: string): Scan | undefined {
+export function readScan(event: {data: {pluginMessage?: {type?: string; session?: string; error?: unknown; frames?: unknown; canDemo?:unknown; revision?: number; draftRevision?:number}}}, session: string): Scan | undefined {
   const msg = event.data?.pluginMessage;
   if (msg?.type !== 'selection' || msg.session !== session) return;
   if (typeof msg.error === 'string' && msg.error) return { frames: [], error: msg.error };
   if (Array.isArray(msg.frames) && msg.frames.every(isFrame)) return {
     frames: msg.frames,
+    ...(msg.canDemo===true && !msg.frames.length ? {canDemo:true} : {}),
     ...(Number.isSafeInteger(msg.revision) ? {revision: msg.revision} : {}),
+    ...(typeof msg.draftRevision==='number' && Number.isSafeInteger(msg.draftRevision)
+      && msg.draftRevision>0 && msg.draftRevision<=(msg.revision??0) ? {draftRevision:msg.draftRevision} : {}),
   };
   return { frames: [], error: 'Не удалось прочитать данные слоёв.' };
 }

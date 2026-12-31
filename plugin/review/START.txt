@@ -1,0 +1,10 @@
+Пересчёт
+https://github.com/iammariadrach-max/pereschet
+
+Установка в Figma Desktop за минуту
+
+1. Распакуйте архив целиком. Откройте пустую страницу редактируемого файла Figma Design.
+2. В меню Plugins → Development → Import plugin from manifest… выберите manifest.json из распакованной папки. Оставьте папку на компьютере.
+3. Запустите Plugins → Development → Пересчёт и нажмите «Создать три демо-экрана».
+
+Для этой сборки сервер и API-ключ не нужны.

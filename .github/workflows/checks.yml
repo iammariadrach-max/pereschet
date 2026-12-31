@@ -26,13 +26,11 @@ jobs:
           cache-dependency-path: plugin/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: npm run review
       - uses: actions/upload-artifact@v6
         with:
           name: pereschet-figma
-          path: |
-            plugin/manifest.json
-            plugin/dist/code.js
-            plugin/dist/ui.html
+          path: plugin/dist/Pereschet.zip
           if-no-files-found: error
           retention-days: 7
 

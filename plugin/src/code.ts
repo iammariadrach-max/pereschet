@@ -1,16 +1,16 @@
+import {sha256} from 'js-sha256';
+import {mergeRows,valid,type Row} from './history';
+import { caption, labelCandidate } from './localCaption';
+import { makeDemo } from './demo';
 import { createCopies } from './copy';
 import { prepare, type ApplyPlan } from './plan';
 import type { Frame } from './messages';
 import { findAmounts } from './money';
 
-const panelWidth = 390;
+const panelWidth = 390, panelHeight = 590;
 const viewport = figma.viewport;
-const bounds = viewport?.bounds;
-const position = bounds && {
-  x: bounds.x + bounds.width - (panelWidth + 12) / viewport.zoom,
-  y: bounds.y + 16 / viewport.zoom,
-};
-figma.showUI(__html__, { width: panelWidth, height: 590, position });
+// Let Figma place the window inside the editor, independently of canvas pan and zoom.
+figma.showUI(__html__, { width: panelWidth, height: panelHeight });
 
 // Leave the right-hand panel outside the viewing area of the target layers.
 function showOnCanvas(nodes: SceneNode[]) {
@@ -30,9 +30,81 @@ let frames: FrameNode[] = [];
 let highlighted: TextNode | undefined;
 let session: string | undefined;
 let revision = 0;
+// A manual refresh invalidates outstanding copy plans. Only a strictly identical
+// scan can keep the form and its local history channel alive across that refresh.
+let draftRevision = 0;
+let scanScope = '';
 let lastRequest = 0;
 let snapshot: Frame[] = [];
 let previousCopies: FrameNode[] = [];
+// Only track the exact selection made by the result switcher. A manual
+// selection starts a fresh scan, and closing leaves the chosen frames selected.
+let inspecting: SceneNode[] | null = null;
+function matchesInspection() {
+  if (!inspecting || page.id !== figma.currentPage.id) return false;
+  const ids = new Set(inspecting.filter(n=>!n.removed).map(n=>n.id));
+  const selected = page.selection;
+  return selected.length === inspecting.length && selected.every(n=>ids.has(n.id));
+}
+function expand() {
+  if (!inspecting) return;
+  inspecting = null;
+  figma.ui.resize(panelWidth, panelHeight);
+}
+function inspectResult(target: 'copies' | 'originals' | 'return') {
+  if (!previousCopies.length || closed || applying) return;
+  if (!(inspecting ? matchesInspection() : unchanged())) { scan(); return; }
+  const copies = target === 'copies';
+  const selection = copies ? previousCopies : original;
+  const nodes = copies ? previousCopies : frames;
+  const onPage = (node: SceneNode) => {
+    if (node.removed || !visible(node)) return false;
+    let parent = node.parent;
+    while (parent && parent.type !== 'PAGE') parent = parent.parent;
+    return parent?.id === page.id;
+  };
+  if (!selection.every(onPage) || !nodes.every(onPage)) {
+    if (!copies) scan();
+    figma.notify(copies ? 'Не все копии доступны на этой странице.' : 'Исходные экраны изменились. Проверьте выделение.');
+    return;
+  }
+  try {
+    if (target === 'return') {
+      page.selection = original;
+      expand();
+    } else {
+      inspecting = selection.slice();
+      page.selection = selection;
+      figma.ui.resize(panelWidth, 100);
+    }
+    figma.ui.postMessage({type:'resultView',session,revision,target});
+    // A compact toolbar no longer takes up a full column next to the frames.
+    if (target === 'return') showOnCanvas(nodes);
+    else viewport.scrollAndZoomIntoView(nodes);
+  } catch {
+    // Navigation must never trigger another copy operation.
+    figma.notify('Не удалось показать все экраны. Проверьте выделение на холсте.');
+  }
+}
+let buildingDemo=false;
+async function demo() {
+  const start=revision, owner=session;
+  const current=()=>!closed && session===owner && revision===start;
+  buildingDemo=true;
+  try {
+    const created=await makeDemo(page,current);
+    if (created) {
+      try { figma.commitUndo(); showOnCanvas(created); } catch { /* selection remains usable */ }
+    }
+  } catch (err) {
+    if (current()) figma.notify(err instanceof Error && err.message.startsWith('Проверьте страницу.')
+      ? err.message : 'Не удалось создать демо. Проверьте доступ к редактированию и шрифт Inter.');
+  } finally {
+    buildingDemo=false;
+    if (current()) scan();
+  }
+}
+
 let applying = false;
 let closed = false;
 let originalText = '';
@@ -64,49 +136,22 @@ function selectedFrames(nodes: readonly SceneNode[]) {
   return Array.from(unique.values()).sort(order);
 }
 
-// A nearby name or card number is not a suitable label for a transfer.
-function fieldLabel(source: string): string {
-  const clean = source.trim().replace(/\s*[·/|]\s*(значение|value)$/i, '');
-  const match = clean.match(/(?:^|[^а-яёa-z])(сумма перевода|сумма|перевод|комиссия|к списанию|всего списано|списание|списано|баланс|доступно|остаток|осталось|после перевода|итого|получателю|нехватка|не хватает|лимит|к зачислению|зачислено|на сч[её]те|к оплате|к получению|плат[её]ж|сбор|размер комиссии)\s*[:·—-]?$/i);
-  if (!match) return '';
-  const label = match[1];
-  return label[0].toUpperCase() + label.slice(1).toLowerCase();
-}
-
-function caption(node: TextNode, start: number, labels: TextNode[]) {
-  const inline = fieldLabel(node.characters.slice(0, start));
-  if (inline) return inline;
-  const name = fieldLabel(node.name);
-  if (name && name !== 'Сумма') return name;
-  const box = node.absoluteBoundingBox;
-  let closest = '', best = Infinity;
-  if (box) for (const other of labels) {
-    const b = other.absoluteBoundingBox;
-    if (!b) continue;
-    const dy = Math.abs(b.y + b.height / 2 - box.y - box.height / 2);
-    const gap = box.y - b.y - b.height;
-    const left = box.x - b.x - b.width;
-    const dx = Math.min(Math.abs(b.x - box.x), Math.abs(b.x + b.width / 2 - box.x - box.width / 2));
-    const score = dy < 10 && left >= -1 && left < 350 ? dy + left / 25
-      : gap >= -2 && gap < 34 && dx < 55 ? 20 + dx / 3 + gap : Infinity;
-    if (score < best) {
-      best = score;
-      closest = fieldLabel(other.characters);
-    }
-  }
-  return closest || 'Сумма';
-}
-
 function scanFrame(frame: FrameNode, register = true) {
   const texts = frame.findAllWithCriteria({ types: ['TEXT'] })
     .filter(node => visible(node, frame)).sort(order);
-  const labels = texts.filter(t => t.characters.length < 60 && fieldLabel(t.characters));
+  const layers = texts.map(node => ({ node, values: findAmounts(node.characters) }));
+  const labels = [];
+  for (const {node, values} of layers) {
+    if (!values.length) labels.push(...labelCandidate(node));
+  }
   const amounts = [];
-  for (const node of texts) {
+  for (const {node, values} of layers) {
     const text = node.characters;
-    for (const value of findAmounts(text)) {
+    let previousEnd = 0;
+    for (const value of values) {
       if (register) targets.set(node.id, { node, frame, text });
-      amounts.push({ ...value, layerId: node.id, label: caption(node, value.start, labels) });
+      amounts.push({ ...value, layerId: node.id, label: caption(node, text.slice(previousEnd, value.start), labels, values.length===1) });
+      previousEnd = value.end;
     }
   }
   return { id: frame.id, name: frame.name, textCount: texts.length, amounts };
@@ -139,7 +184,12 @@ function fingerprint(roots: FrameNode[]) {
     .map(node => [node.id, node.parent?.id, node.characters])));
 }
 
-function scan() {
+function scan(keepDraft = false) {
+  expand();
+  const priorSnapshot = snapshot;
+  const priorText = originalText;
+  const priorScope = scanScope;
+  scanScope = '';
   revision++;
   previousCopies = [];
   snapshot = [];
@@ -153,7 +203,13 @@ function scan() {
     frames = selectedFrames(original);
     snapshot = frames.map(frame => scanFrame(frame));
     originalText = fingerprint(frames);
-    figma.ui.postMessage({ type: 'selection', ...(session ? { session, revision } : {}), frames: snapshot });
+    scanScope = JSON.stringify([figma.root?.name, page.id, page.name, original.map(n => n.id)]);
+    const sameDraft = keepDraft && priorScope === scanScope && priorText === originalText
+      && snapshot.length > 0 && JSON.stringify(priorSnapshot) === JSON.stringify(snapshot);
+    if (!sameDraft) draftRevision = revision;
+    figma.ui.postMessage({ type: 'selection', ...(session ? { session, revision } : {}),
+      ...(!original.length && page.children?.length===0 ? {canDemo:true} : {}),
+      ...(keepDraft ? {draftRevision} : {}), frames: snapshot });
   } catch {
     targets.clear();
     snapshot = [];
@@ -163,7 +219,7 @@ function scan() {
 }
 
 function onSelection() {
-  if (!isPreview() && !unchanged()) scan();
+  if (inspecting ? !matchesInspection() : !isPreview() && !unchanged()) scan();
 }
 
 type ApplyMessage = {
@@ -210,27 +266,87 @@ async function apply(msg: ApplyMessage) {
   }
 }
 
+type HistoryMessage = {
+  type:'history'; session:string; revision:number; token:string;
+  action:'open'|'fresh'|'put'; row?:Row; scenario?:string;
+};
+let openedScope='';
+let storageQueue = Promise.resolve();
+async function handleHistory(msg:HistoryMessage) {
+  if (!session || session!==msg.session || closed || !/^[a-f0-9]{32}$/.test(msg.token)) return;
+  const reply=(value:object)=>{
+    if (!closed) figma.ui.postMessage({type:'historyReply',session:msg.session,revision:msg.revision,token:msg.token,...value});
+  };
+  try {
+    if (draftRevision!==msg.revision || !snapshot.length) return reply({error:'stale'});
+    const scope=JSON.stringify([figma.root.name,page.id,page.name]);
+    if (msg.action==='fresh') {
+      restore();
+      if (openedScope!==scope || !unchanged() || originalText!==fingerprint(selectedFrames(original)) ||
+          JSON.stringify(selectedFrames(original).map(f=>scanFrame(f,false)))!==JSON.stringify(snapshot)) {
+        return reply({error:'stale'});
+      }
+      return reply({ok:true});
+    }
+    if (!figma.pluginId) return reply({error:'no-id'});
+    const storage=figma.clientStorage;
+    let seed=await storage.getAsync('history.seed');
+    if (!seed) {
+      seed=msg.token;
+      await storage.setAsync('history.seed',seed);
+    }
+    if (draftRevision!==msg.revision || closed) return reply({error:'stale'});
+    const scenario=sha256(JSON.stringify([seed,figma.root.name,page.id,page.name,snapshot.map(f=>f.id).sort()]));
+    const key='history.'+scenario;
+    const signature=sha256(JSON.stringify([seed,snapshot,originalText]));
+    const stored=await storage.getAsync(key);
+    const rows:Row[]=Array.isArray(stored)?mergeRows([],stored):[];
+    if (msg.action==='open') {
+      openedScope=scope;
+      return reply({scenario,snapshot:signature,rows});
+    }
+    if (msg.scenario!==scenario || msg.action!=='put' || !msg.row || !valid(msg.row.entry) ||
+        typeof msg.row.pending!=='boolean' || (msg.row.pending && msg.row.entry.snapshot!==signature)) {
+      return reply({error:'invalid'});
+    }
+    await storage.setAsync(key,mergeRows(rows,[msg.row]));
+    reply({ok:true});
+  } catch { reply({error:'storage'}); }
+}
+
 figma.on('selectionchange', onSelection);
-figma.on('currentpagechange', scan);
+figma.on('currentpagechange', () => scan());
 figma.on('close', () => { closed = true; restore(); });
 figma.ui.onmessage = (msg: unknown) => {
   if (!msg || typeof msg !== 'object' || !('type' in msg)) return;
+  if (msg.type==='demo') {
+    if (!session || buildingDemo || applying || closed || original.length ||
+      !('session' in msg) || msg.session!==session || !('revision' in msg) || msg.revision!==revision ||
+      !('confirmed' in msg) || msg.confirmed!==true) return;
+    return demo();
+  }
+  if (msg.type === 'history') {
+    storageQueue=storageQueue.then(()=>handleHistory(msg as HistoryMessage));
+    return storageQueue;
+  }
+  if (inspecting && msg.type !== 'resultView' && msg.type !== 'refresh') return;
   if (msg.type === 'apply') return apply(msg as ApplyMessage);
-  if (msg.type === 'showCopies') {
-    if ('session' in msg && msg.session === session && previousCopies.length) {
-      const available = previousCopies.filter(node => !node.removed);
-      if (available.length) showOnCanvas(available);
-      else figma.notify('Копии больше нет на странице.');
+  if (msg.type === 'resultView') {
+    if (session && 'session' in msg && msg.session === session && 'revision' in msg && msg.revision === revision
+        && 'target' in msg && (msg.target === 'copies' || msg.target === 'originals' || msg.target === 'return')) {
+      inspectResult(msg.target);
     }
     return;
   }
   if (msg.type === 'refresh') {
+    const keepDraft = !!session && 'session' in msg && msg.session === session &&
+      'keepDraft' in msg && msg.keepDraft === true && !applying;
     if ('session' in msg && typeof msg.session === 'string' && session !== msg.session) {
       session = msg.session;
       lastRequest = 0;
     }
     restore();
-    scan();
+    scan(keepDraft);
     return;
   }
   if (msg.type === 'clearHighlight') { restore(); return; }

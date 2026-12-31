@@ -1,3 +1,4 @@
+import { displayName } from './displayName';
 import { findAmounts } from './money';
 import type { Edit } from './plan';
 export type { Edit } from './plan';
@@ -189,7 +190,7 @@ export async function createCopies(frames: FrameNode[], edits: Edit[], assertFre
       copies.push(copy);
       if (copy.parent?.id !== page.id) page.appendChild(copy);
       copy.relativeTransform = [[a, b, x + dx], [c, d, y]];
-      copy.name = frame.name + ' · Пересчёт';
+      copy.name = (displayName(frame.name) || 'Экран') + ' — Пересчёт';
       checkTree(copy, trees[i], originals, 'copy');
       write(copy, trees[i]);
     }

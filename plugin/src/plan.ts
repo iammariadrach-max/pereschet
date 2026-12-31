@@ -1,6 +1,6 @@
 import { calculate, formatMoney, type RequestData } from './calc';
 import type { Frame } from './messages';
-import { fieldsFor, proposed, resolve, roles, type Role } from './roles';
+import { fieldsFor, proposed, replacementText, resolve, roles, type Role } from './roles';
 
 export type ApplyPlan = {
   request: RequestData;
@@ -11,7 +11,7 @@ export type ApplyPlan = {
 export type CopyState =
   | { status: 'idle' | 'pending' }
   | { status: 'error'; message: string }
-  | { status: 'success'; frames: number; changes: number };
+  | { status: 'success'; frames: number; changes: number; view?: 'copies' | 'originals' };
 export type Edit = {
   frameId: string; layerId: string; start: number; end: number;
   raw: string; replacement: string;
@@ -59,7 +59,7 @@ export function prepare(frames: Frame[], plan: ApplyPlan): Edit[] {
     }
     if (value === null || value === field.kopecks) continue;
     const { frameId, layerId, start, end, raw } = field;
-    edits.push({ frameId, layerId, start, end, raw, replacement: formatMoney(value) });
+    edits.push({ frameId, layerId, start, end, raw, replacement: replacementText(field,value) });
   }
   if (!edits.length) throw new Error('Нет изменений для копии. Измените сумму или комиссию.');
   return edits;
