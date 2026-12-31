@@ -157,7 +157,7 @@ function render(next='originals',id){
     const header=element('header'), steps=element('span','steps')
     steps.append(element('span','','Шаг '+(index+1)+' из '+screens.length))
     screens.forEach((_,i)=>steps.append(element('i',i<=index?'current':'')))
-    header.append(element('span','brand','Ирис'),steps)
+    header.append(element('span','brand','Переводы'),steps)
     screen.append(header,element('h2','',f.title))
     const details=element('div','details')
     f.amounts.forEach((x,j)=>{

@@ -67,7 +67,7 @@ export async function makeDemo(page:PageNode, current:()=>boolean) {
   }
   try {
     screens.forEach((s,i)=>{
-      const root=box(null,'Ирис · '+s.name,120+i*438,120,390,590,paper,30);
+      const root=box(null,'Переводы · '+s.name,120+i*438,120,390,590,paper,30);
       roots.push(root);
       root.clipsContent=true;
       const wash=box(root,'Градиент',0,0,390,224,[
@@ -75,7 +75,7 @@ export async function makeDemo(page:PageNode, current:()=>boolean) {
       ]);
       box(wash,'Переход к фону',0,0,390,224,[gradient([stop(0,paper,0),stop(1,paper)],true)]);
       icon(root,'Знак',__LOGO_SVG__,20,20,30);
-      text(root,'Название','Ирис',58,35,100,20,ink,bold);
+      text(root,'Название','Переводы',58,35,128,20,ink,bold);
       text(root,'Этап','Шаг '+(i+1)+' из 3',197,35,95,13,ink,regular,'RIGHT');
       for(let k=0;k<3;k++){
         box(root,'Шаг '+(k+1),304+k*23,33,19,4,k<=i?ink:[{...paint('#FFFFFF')[0],opacity:.78}],2);

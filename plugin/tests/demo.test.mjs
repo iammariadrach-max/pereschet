@@ -91,8 +91,8 @@ test('demo uses the brand mark, consistent labels and separate right-aligned val
   await send(request);
   for(const [index,root] of page.children.entries()){
     const named=(parent,name)=>parent.children.find(n=>n.name===name);
-    assert.equal(root.name,['Ирис · Ввод','Ирис · Подтверждение','Ирис · Чек'][index]);
-    assert.equal(named(root,'Название').characters,'Ирис');
+    assert.equal(root.name,['Переводы · Ввод','Переводы · Подтверждение','Переводы · Чек'][index]);
+    assert.equal(named(root,'Название').characters,'Переводы');
     assert.equal(named(root,'Заголовок').characters,['Новый перевод','Проверьте перевод','Перевод выполнен'][index]);
     assert.equal(named(root,'Градиент').fills[0].type,'GRADIENT_LINEAR');
     assert.equal(named(root,'Этап').characters,'Шаг '+(index+1)+' из 3');
