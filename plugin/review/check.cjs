@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const html = fs.readFileSync('dist/standalone/DEMO.html', 'utf8');
+assert.doesNotMatch(html, /__ICON__/);
 const script = new vm.Script(html.split('<script>')[1].split('</script>')[0]);
 const storage = new Map();
 const localStorage = {
@@ -10,10 +11,14 @@ const localStorage = {
   setItem: (key, value) => storage.set(key, value),
 };
 
-function openPage(store = localStorage) {
-  const element = () => ({style:{}, clientWidth:390, append(){}, replaceChildren(){}});
+function openPage(store = localStorage, cards = []) {
+  const element = (tag) => ({
+    tag, style:{}, clientWidth:390, children:tag==='#cards'?cards:[],
+    append(...nodes){ this.children.push(...nodes); },
+    replaceChildren(){ this.children.length=0; }
+  });
   const elements = {}, replies = [], window = {};
-  const document = {querySelector: sel => elements[sel] ??= element(), createElement: element};
+  const document = {querySelector: sel => elements[sel] ??= element(sel), createElement: element};
   const frame = document.querySelector('iframe');
   frame.parentElement = element();
   frame.contentWindow = {postMessage: m => replies.push(m.pluginMessage)};
@@ -25,9 +30,22 @@ function openPage(store = localStorage) {
   };
 }
 
-const send = openPage();
+const cards = [];
+const send = openPage(localStorage,cards);
 const {frames,revision} = send({type:'refresh'});
 assert.equal(frames.length,3);
+assert.equal(cards.length,3);
+for (const [i,f] of frames.entries()) {
+  const [header,title,hero,details,action] = cards[i].children[0].children;
+  assert.ok(f.title && f.action);
+  assert.equal(title.textContent,f.title);
+  assert.equal(action.textContent,f.action);
+  assert.equal(header.children[1].children[0].textContent,'Шаг '+(i+1)+' из 3');
+  for (const [j,line] of [hero,...details.children].entries()) {
+    assert.equal(line.children[0].textContent,f.amounts[j].label);
+    assert.equal(line.children[1].textContent,f.amounts[j].raw);
+  }
+}
 const roles = ['amount','balance','fee','ignore','amount','fee','debit','remaining','amount','fee','debit','remaining'];
 const fields = frames.flatMap(f => f.amounts.map(a => ({
   key: JSON.stringify([f.id,a.layerId,a.start,a.end]), role: roles.shift()

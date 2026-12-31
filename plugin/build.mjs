@@ -3,11 +3,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 
+const icon = await readFile('assets/icon.svg','utf8');
 const standalone = process.argv.includes('--standalone');
 const outDir = standalone ? 'dist/standalone/dist' : 'dist';
 const common = {
   bundle: true, format: 'iife', minify: true,
-  define: { '__STANDALONE__': String(standalone), 'process.env.NODE_ENV': '"production"' },
+  define: { '__LOGO_SVG__': JSON.stringify(icon), '__STANDALONE__': String(standalone), 'process.env.NODE_ENV': '"production"' },
   legalComments: 'inline'
 };
 const ui = await build({
@@ -41,7 +42,7 @@ if (standalone) {
   const plan = await build({...common,stdin:{contents:"export {prepare} from './src/plan'; export {mergeRows} from './src/history'",resolveDir:process.cwd()},globalName:'reviewPlan',write:false});
   await writeFile('dist/standalone/plan.js',plan.outputFiles[0].text);
   const fixture = await build({stdin:{contents:`import {screens} from './src/demo';import {formatMoney} from './src/calc';
-    export default screens.map((s,i)=>({name:s.name,id:'frame'+i,textCount:12,amounts:s.rows.map(([label,kopecks],j)=>{
+    export default screens.map((s,i)=>({name:s.name,title:s.title,action:s.action,id:'frame'+i,textCount:12,amounts:s.rows.map(([label,kopecks],j)=>{
       const raw=formatMoney(kopecks);
       return {raw,kopecks,start:0,end:raw.length,layerId:i+'-'+j,label};
     })}));`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false});

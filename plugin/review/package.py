@@ -1,4 +1,5 @@
 """Pack the offline Figma plugin and its in-browser demonstration."""
+from base64 import b64encode
 import json
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -14,6 +15,7 @@ for forbidden in ['localhost', '127.0.0.1', 'fetch(', 'XMLHttpRequest', 'WebSock
     assert forbidden not in ui + host, forbidden
 font = ui.split('<style>', 1)[1].split(':root{--font:', 1)[0]
 demo = (src / 'template.html').read_text().replace('__FONT__', font)
+demo = demo.replace('__ICON__', 'data:image/svg+xml;base64,' + b64encode((root / 'assets/icon.svg').read_bytes()).decode())
 demo = demo.replace('__PLAN__', (build / 'plan.js').read_text()).replace('__FRAMES__', (build / 'frames.json').read_text())
 demo = demo.replace('__APP__', json.dumps(ui, ensure_ascii=False).replace('<', r'\u003c'))
 (build / 'DEMO.html').write_text(demo)

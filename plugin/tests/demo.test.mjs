@@ -25,6 +25,7 @@ function boot() {
   }
   const figma={currentPage:page,on(){},showUI(){},commitUndo(){},notify:m=>warnings.push(m),
     viewport:{scrollAndZoomIntoView(){}},util:{rgb:s=>s},loadFontAsync:async()=>{},
+    createNodeFromSvg:svg=>Object.assign(make('FRAME'),{svg,width:128,rescale(factor){this.width*=factor;}}),
     createText:()=>Object.assign(make('TEXT'),{height:20,width:125}),createFrame:()=>make('FRAME'),
     ui:{postMessage:m=>replies.push(structuredClone(m))}};
   runInNewContext(host,{figma,__html__:''});
@@ -83,4 +84,38 @@ test('demo removes partial objects after an editor error and allows retry',async
   assert.equal(warnings.length,1);
   await send({...request,revision:replies.at(-1).revision});
   assert.equal(page.children.length,3);
+});
+
+test('demo uses the brand mark, consistent labels and separate right-aligned values',async()=>{
+  const {page,send,request}=boot();
+  await send(request);
+  for(const [index,root] of page.children.entries()){
+    const named=(parent,name)=>parent.children.find(n=>n.name===name);
+    assert.equal(named(root,'Этап').characters,'Шаг '+(index+1)+' из 3');
+    assert.match(named(root,'Знак').svg,/#FFBE82/);
+    const hero=named(root,'Сумма');
+    assert.equal(named(hero,'Подпись').characters,['Сумма перевода','К зачислению','Зачислено'][index]);
+    const rows=named(root,'Детали перевода').children;
+    assert.equal(rows.length,3);
+    assert.equal(rows.filter(row=>row.name==='Комиссия').length,1);
+    for(const row of rows){
+      const label=named(row,'Подпись'), value=named(row,row.name);
+      assert.equal(label.characters,row.name);
+      assert.ok(label.x+label.width<value.x);
+      assert.equal(value.x+value.width,row.width-20);
+      assert.equal(value.textAlignHorizontal,'RIGHT');
+    }
+  }
+});
+
+test('demo falls back to Inter if Manrope cannot load in the editor',async()=>{
+  const {page,send,request,figma}=boot();
+  figma.loadFontAsync=async font=>{if(font.family==='Manrope') throw Error('unavailable')};
+  await send(request);
+  assert.equal(page.children.length,3);
+  for (const root of page.children) {
+    const texts=root.findAllWithCriteria();
+    assert.equal(texts.length,12);
+    assert.ok(texts.every(t=>t.fontName.family==='Inter'));
+  }
 });
