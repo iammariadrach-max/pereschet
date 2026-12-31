@@ -2,8 +2,6 @@ import { count } from './count';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import './ui.css';
-import { screens, marks } from './iris';
-import { formatMoney } from './calc';
 
 import { readScan, type Scan } from './messages';
 import type { ApplyPlan, CopyState } from './plan';
@@ -22,34 +20,6 @@ function send(pluginMessage: Action) {
 
 function EmptySelection({revision}:{revision?:number}) {
   const [busy,setBusy]=React.useState(false);
-  if (revision!==undefined) return (
-    <section className="empty welcome iris">
-      <div className="iris-preview" aria-hidden="true">
-        {screens.map((screen,i)=>{
-          const [background,stroke,path]=marks[i];
-          return <div key={screen.name}>
-            <div className="iris-screen">
-              <div className="iris-brand">Ирис<span>{i+1} / 3</span></div>
-              <div className="iris-amount">
-                <svg width="16" height="16" viewBox="0 0 24 24" style={{background,stroke}}>
-                  <path d={path}/>
-                </svg>
-                {formatMoney(screen.rows[0][1])}
-              </div>
-              <div className="iris-details"><i/><i/><i/></div>
-            </div>
-            {screen.name}
-          </div>
-        })}
-      </div>
-      <h2>Ирис · Перевод</h2>
-      <p>Плагин добавит на страницу три экрана<br/>и найдёт связанные суммы.</p>
-      <button className="primary" disabled={busy} onClick={()=>{
-        setBusy(true);
-        send({type:'demo',confirmed:true,revision});
-      }}>{busy?'Создаём экраны…':'Создать три демо-экрана'}</button>
-    </section>
-  );
   return (
     <section className="empty welcome">
       <svg width="126" height="94" viewBox="0 0 126 94" aria-hidden="true">
@@ -71,6 +41,10 @@ function EmptySelection({revision}:{revision?:number}) {
       </svg>
       <h2>Выберите экраны перевода</h2>
       <p>Выделите фреймы или одну секцию.<br />Плагин найдёт суммы в рублях.</p>
+      {revision!==undefined && <button className="primary" disabled={busy} onClick={()=>{
+        setBusy(true);
+        send({type:'demo',confirmed:true,revision});
+      }}>{busy?'Создаём экраны…':'Создать три демо-экрана'}</button>}
     </section>
   );
 }

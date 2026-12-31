@@ -82,25 +82,6 @@ section.empty { background: white; flex: none; border-radius: 26px; box-shadow: 
 .empty p { margin-top: 7px; font-size: 13px }
 .empty svg { display: block; margin: 0 auto 15px }
 .empty button { margin: 14px auto 0 }
-.iris-preview {
-  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px;
-  margin-bottom: 20px; font-size: 10px; font-weight: 550; color: var(--muted);
-}
-.iris-screen {
-  padding: 8px 6px; margin-bottom: 7px; color: var(--ink);
-  background: linear-gradient(transparent, var(--paper) 40%), linear-gradient(95deg,#dedfee,#ffe2c6,#edb6b9);
-  border-radius: 12px; box-shadow: 0 4px 12px #41243112, inset 0 0 0 1px #41243108;
-}
-.iris-brand { display: flex; align-items: center; gap: 3px; margin: 0 2px 8px; font-size: 9px; font-weight: 650 }
-.iris-brand::before { content: ""; width: 11px; height: 11px; background: url(../assets/icon.svg) center/contain }
-.iris-brand span { margin-left: auto; font-size: 8px }
-.iris-amount, .iris-details { border-radius: 7px; background: white; padding: 6px 8px }
-.iris-amount { text-align: left; font-size: 13px; font-weight: 600; letter-spacing: -.04em }
-.iris-amount svg { border-radius: 50%; padding: 2px; margin: 0 0 1px auto; stroke-width: 2 }
-.iris-details { margin: 4px 0 11px; display: grid; gap: 5px }
-.iris-details i { height: 3px; border-radius: 3px; background: linear-gradient(to right,#e5e1df 45%,transparent 45% 72%,#b5afb0 72%) }
-.iris-screen::after { content: ""; display: block; border-radius: 10px; height: 13px; background: var(--ink) }
-.iris button.primary { width: 100%; min-height: 44px; font-size: 14px; font-weight: 600; margin-top: 20px }
 .frame + .frame { margin-top: 7px }
 h3 {
   position: sticky; top: 0; z-index: 1;
