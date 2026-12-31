@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {build} from 'esbuild';
 
-const host=readFileSync('dist/code.js','utf8');
+const host=readFileSync(process.env.DEMO_HOST || 'dist/code.js','utf8');
 const lib=await build({stdin:{contents:'export * from "./src/roles";export * from "./src/ai";export * from "./src/plan"',resolveDir:process.cwd()},platform:'node',bundle:true,format:'esm',write:false});
 const {fieldsFor,suggestRoles,prepare}=await import('data:text/javascript;base64,'+Buffer.from(lib.outputFiles[0].contents).toString('base64'));
 
@@ -91,6 +91,10 @@ test('demo uses the brand mark, consistent labels and separate right-aligned val
   await send(request);
   for(const [index,root] of page.children.entries()){
     const named=(parent,name)=>parent.children.find(n=>n.name===name);
+    assert.equal(root.name,['Ирис · Ввод','Ирис · Подтверждение','Ирис · Чек'][index]);
+    assert.equal(named(root,'Название').characters,'Ирис');
+    assert.equal(named(root,'Заголовок').characters,['Новый перевод','Проверьте перевод','Перевод выполнен'][index]);
+    assert.equal(named(root,'Градиент').fills[0].type,'GRADIENT_LINEAR');
     assert.equal(named(root,'Этап').characters,'Шаг '+(index+1)+' из 3');
     assert.match(named(root,'Знак').svg,/#FFBE82/);
     const hero=named(root,'Сумма');

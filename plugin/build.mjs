@@ -41,8 +41,8 @@ await writeFile(outDir+'/ui.html', html);
 if (standalone) {
   const plan = await build({...common,stdin:{contents:"export {prepare} from './src/plan'; export {mergeRows} from './src/history'",resolveDir:process.cwd()},globalName:'reviewPlan',write:false});
   await writeFile('dist/standalone/plan.js',plan.outputFiles[0].text);
-  const fixture = await build({stdin:{contents:`import {screens} from './src/demo';import {formatMoney} from './src/calc';
-    export default screens.map((s,i)=>({name:s.name,title:s.title,action:s.action,id:'frame'+i,textCount:12,amounts:s.rows.map(([label,kopecks],j)=>{
+  const fixture = await build({stdin:{contents:`import {screens} from './src/iris';import {formatMoney} from './src/calc';
+    export default screens.map((s,i)=>({name:'Ирис · '+s.name,title:s.title,action:s.action,id:'frame'+i,textCount:12,amounts:s.rows.map(([label,kopecks],j)=>{
       const raw=formatMoney(kopecks);
       return {raw,kopecks,start:0,end:raw.length,layerId:i+'-'+j,label};
     })}));`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false});

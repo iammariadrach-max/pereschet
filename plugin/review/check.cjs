@@ -37,6 +37,8 @@ assert.equal(frames.length,3);
 assert.equal(cards.length,3);
 for (const [i,f] of frames.entries()) {
   const [header,title,hero,details,action] = cards[i].children[0].children;
+  assert.equal(header.children[0].textContent,'Ирис');
+  assert.equal(f.name,['Ирис · Ввод','Ирис · Подтверждение','Ирис · Чек'][i]);
   assert.ok(f.title && f.action);
   assert.equal(title.textContent,f.title);
   assert.equal(action.textContent,f.action);

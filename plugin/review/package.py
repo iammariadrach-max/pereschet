@@ -1,6 +1,9 @@
 """Pack the offline Figma plugin and its in-browser demonstration."""
 from base64 import b64encode
 import json
+import os
+import subprocess
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
@@ -36,4 +39,9 @@ with ZipFile(archive,'w') as z:
         z.writestr(info,data,compress_type=ZIP_DEFLATED)
 with ZipFile(archive) as z:
     assert z.testzip() is None and all(z.read(k)==v for k,v in files.items())
+    # Run the demo against the host actually delivered in the ZIP.
+    with TemporaryDirectory() as tmp:
+        host_path = z.extract(manifest['main'], tmp)
+        subprocess.run(['node', '--test', 'tests/demo.test.mjs'], cwd=root,
+                       env={**os.environ, 'DEMO_HOST': host_path}, check=True)
 print(archive)
